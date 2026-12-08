@@ -123,14 +123,22 @@ export function pickLine(k) { const a = LINES[k] || ['']; let i; do { i = Math.f
 export function greeting() { const h = new Date().getHours(); return pickLine(h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'day' : h < 23 ? 'evening' : 'night'); }
 
 // Диалог с Хопом: дерево с вариантами ответа
+const STOP = new Set(['что', 'такое', 'как', 'это', 'зачем', 'почему', 'когда', 'где', 'какой', 'какая', 'можно', 'нельзя', 'объясни', 'расскажи', 'значит', 'про', 'для', 'или', 'хоп', 'мне', 'надо', 'нужно', 'ходит', 'делать', 'слово']);
 export function openChat({ onGo } = {}) {
   const s = store.state();
-  const back = el(`<div class="modal-back"><div class="modal chat"><div class="chat-log"></div><div class="chat-opts"></div></div></div>`);
+  const back = el(`<div class="modal-back"><div class="modal chat"><div class="chat-head"><b>Хоп</b><span class="muted">тренер</span><button class="chat-x" aria-label="Закрыть">✕</button></div><div class="chat-log"></div><div class="chat-opts"></div><form class="chat-in"><input placeholder="Спроси Хопа: «вилка», «рокировка»…" maxlength="80"><button>➤</button></form></div></div>`);
   document.body.appendChild(back);
   const log = $('.chat-log', back), opts = $('.chat-opts', back);
   const close = () => { stopSpeak(); back.remove(); };
   back.addEventListener('click', (e) => { if (e.target === back) close(); });
-  const hop = (html, mood = 'happy') => { speak(html); log.insertAdjacentHTML('beforeend', `<div class="msg hop">${mascotSVG(mood, { size: 48 })}<div class="bubble">${html}</div></div>`); log.scrollTop = 1e6; };
+  $('.chat-x', back).onclick = close;
+  // свободный вопрос: ищем ответ в правилах, словаре и викторине
+  $('.chat-in', back).onsubmit = (e) => { e.preventDefault(); const inp = $('.chat-in input', back); const q = inp.value.trim(); if (!q) return; inp.value = ''; me(q.replace(/</g, '&lt;'));
+    const w = q.toLowerCase().replace(/ё/g, 'е').split(/[^a-zа-я0-9]+/).filter(x => x.length > 2 && !STOP.has(x));
+    const score = (t) => { const x = t.toLowerCase().replace(/ё/g, 'е'); return w.reduce((n, k) => n + (x.includes(k.slice(0, Math.max(4, k.length - 2))) ? 1 : 0), 0); };
+    const cands = [...RULES.map(([t, a, m]) => [score(t) * 2 + score(a) * .3, a, m]), ...GLOSSARY.map(([t, d]) => [score(t) * 3 + score(d) * .3, `<b>${t}</b> — ${d}`, 'teach'])].sort((a, b) => b[0] - a[0]);
+    setTimeout(() => { if (cands[0] && cands[0][0] >= 1) hop(cands[0][1], cands[0][2]); else hop('Хм, такого я пока не знаю 🤔 Попробуй спросить про правило или термин — например «рокировка», «пат», «вилка». Или выбери тему ниже.', 'think'); menu(); }, 350); };
+  const hop = (html, mood = 'happy') => { speak(html); log.querySelectorAll('.mascot.talking').forEach(m => m.classList.remove('talking')); log.insertAdjacentHTML('beforeend', `<div class="msg hop">${mascotSVG(mood, { size: 48, cls: 'talking' })}<div class="bubble">${html}</div></div>`); log.scrollTop = 1e6; };
   const me = (t) => { log.insertAdjacentHTML('beforeend', `<div class="msg me"><div class="bubble">${t}</div></div>`); log.scrollTop = 1e6; };
   const weak = () => { const r = Object.entries(s.review).filter(([, v]) => v.wrong > 0).length; return r; };
   const menu = () => ask([
@@ -160,6 +168,6 @@ export function openChat({ onGo } = {}) {
     ask(shuffle(opts2.map((o, k) => [o, k])).map(([o, k]) => [o, () => { if (k === ok) { sfx.correct && sfx.correct(); hop('✅ ' + why, 'cheer'); } else { hop(`❌ Не совсем. ${why}`, 'sad'); } setTimeout(() => quiz(i + 1, score + (k === ok ? 1 : 0), qs), 900); }]));
   }
   const shuffle = (a) => a.slice().sort(() => Math.random() - .5);
-  function ask(list) { opts.innerHTML = ''; list.forEach(([t, f]) => { const b = el(`<button class="choice" style="padding:10px 14px;font-size:15px">${t}</button>`); b.onclick = () => { sfx.tap(); opts.innerHTML = ''; me(t); setTimeout(f, 350); }; opts.appendChild(b); }); }
+  function ask(list) { opts.innerHTML = ''; list.forEach(([t, f]) => { const b = el(`<button class="chip">${t}</button>`); b.onclick = () => { sfx.tap(); opts.innerHTML = ''; me(t); setTimeout(f, 350); }; opts.appendChild(b); }); }
   hop(`${greeting()} ${s.name ? s.name + ', о' : 'О'} чём поболтаем?`, 'wave'); menu();
 }

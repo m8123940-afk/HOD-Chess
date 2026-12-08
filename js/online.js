@@ -227,8 +227,9 @@ export function startOnline({ gid, color, opp, tc }) {
     const m = moves.length ? ch.history({ verbose: true }).slice(-1)[0] : null;
     b.set(ch.fen()); b.setMarks({ last: m ? [m.from, m.to] : [], check: ch.inCheck() ? kingSq(ch, ch.turn()) : null });
     const h = ch.history(); let out = ''; for (let i = 0; i < h.length; i += 2) out += `<span><b>${i / 2 + 1}.</b> ${h[i]} ${h[i + 1] || ''}</span>`; $('[data-moves]', root).innerHTML = out;
-    b.enabled = !over && ch.turn() === color;
+    b.enabled = !over;
   };
+  b.premove = { color, active: () => !over && ch.turn() !== color };
   const drawClocks = () => { for (const c of ['w', 'b']) { const e = root.querySelector(`[data-cl="${c}"]`); let ms = clock[c]; if (!over && moves.length >= 2 && ch.turn() === c) ms -= Date.now() - clock.last; e.textContent = fmt(ms); e.classList.toggle('on', !over && ch.turn() === c); e.classList.toggle('low', ms < 20000); } };
   const tick = setInterval(() => {
     drawClocks();
@@ -246,6 +247,7 @@ export function startOnline({ gid, color, opp, tc }) {
     if (ch.inCheck()) sfx.check(); else if (mv.captured) sfx.capture(); else sfx.move();
     sync(); drawClocks();
     if (ch.isGameOver()) finish(ch.isCheckmate() ? (ch.turn() === 'w' ? '0-1' : '1-0') : '½-½', ch.isCheckmate() ? 'Мат!' : 'Ничья');
+    if (!mine && !over) setTimeout(() => b.runPremove(), 30);
     if (!mine && !over) say('think', ['Твой ход!', 'Соперник сходил. Что он задумал?', 'Проверь шахи, взятия и угрозы.'][Math.floor(Math.random() * 3)]);
     return true;
   };

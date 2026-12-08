@@ -46,11 +46,16 @@ export function nodeStates() {
   }
   return { st, current };
 }
+// Темы доски: [ключ, название, светлая, тёмная, цена]
+export const BOARD_THEMES = [['brown', 'Классика', '#f0d9b5', '#b58863', 0], ['green', 'Зелёная', '#eeeed2', '#769656', 150], ['blue', 'Синяя', '#dee3e6', '#8ca2ad', 150], ['purple', 'Фиолетовая', '#e8dff2', '#9f84bd', 200], ['coral', 'Коралловая', '#f6e2cf', '#d07f6b', 200],
+  ['ice', 'Лёд', '#eaf6fb', '#7fb3cf', 180], ['wood', 'Орех', '#e8c99b', '#8b5a2b', 220], ['marble', 'Мрамор', '#f2f2ee', '#a3a39a', 220], ['ocean', 'Океан', '#d4ecf3', '#3f7f9e', 250], ['cherry', 'Вишня', '#f6dada', '#b45163', 250],
+  ['mint', 'Мята', '#e6f7ee', '#5fae8a', 180], ['sand', 'Пустыня', '#f5e6c4', '#c49a5a', 180], ['night', 'Ночь', '#9aa3b5', '#3d4659', 300], ['candy', 'Конфета', '#ffe1f0', '#e07ab4', 260], ['olive', 'Олива', '#ecefd2', '#8a9440', 200],
+  ['slate', 'Сланец', '#d9dde3', '#5c6675', 240], ['gold', 'Золото', '#fff3c4', '#d4a017', 400], ['tournament', 'Турнир', '#ebecd0', '#779556', 160], ['lavender', 'Лаванда', '#efe9ff', '#8e7cc3', 220], ['emerald', 'Изумруд', '#d8f3dc', '#2d6a4f', 320]];
 export function applyTheme() {
   const st = S().settings, h = document.documentElement.classList;
   h.toggle('dark', !!st.dark); h.toggle('no-coords', !st.coords); h.toggle('no-dots', !st.dots); h.toggle('no-motion', !st.motion);
   h.toggle('fast', st.speed === 'fast'); h.toggle('slow', st.speed === 'slow');
-  ['green', 'blue', 'purple', 'coral'].forEach(c => h.toggle('board-' + c, st.board === c));
+  const bt = BOARD_THEMES.find(x => x[0] === st.board) || BOARD_THEMES[0]; document.documentElement.style.setProperty('--sq-l', bt[2]); document.documentElement.style.setProperty('--sq-d', bt[3]);
   setSound(st.sound); BOARD_PREFS.autoQueen = !!st.autoQueen; window.__hodHaptics = st.haptics !== false;
   setVoiceCfg({ on: !!st.voice, voice: st.voiceName, rate: +st.voiceRate || 1 });
 }
@@ -78,7 +83,8 @@ function statsHTML() {
   return `<button class="stat" data-go="profile" title="Профиль">${avatarSVG(s.avatar, 34)}</button>
     <button class="stat elo" data-go="rating" title="Рейтинг в задачах">${icon('rating', 24)}${s.puzzleRating}</button>
     <button class="stat streak ${k ? '' : 'off'}" data-go="streak" title="Ударный режим">${icon(k ? 'flame' : 'flameOff', 24)}${k}</button>
-    <button class="stat gems" data-go="gems" title="Кристаллы">${icon('gem', 24)}${s.gems}</button>`;
+    <button class="stat gems" data-go="gems" title="Кристаллы">${icon('gem', 24)}${s.gems}</button>
+    <button class="stat reload" data-go="reload" title="Обновить страницу" aria-label="Обновить"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
 }
 function bindStats(root) {
   root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
@@ -87,6 +93,7 @@ function bindStats(root) {
     else if (g === 'gems') modal(`<div style="text-align:center">${icon('gem', 64)}</div><h2 style="text-align:center">${S().gems} кристаллов</h2><p class="muted" style="text-align:center">Кристаллы дают сундуки на пути и идеальные уроки. Всё в ХОД бесплатно — кристаллы просто для радости 💎</p><button class="btn wide" data-close>Понятно</button>`);
     else if (g === 'rating') modal(`<h2>Рейтинг: ${S().puzzleRating}</h2><div class="bar green"><i style="width:${Math.min(100, S().puzzleRating / 25)}%"></i></div><p class="muted">Рейтинг растёт, когда ты решаешь задачи без ошибок, и снижается при ошибках. По нему ХОД подбирает задачи нужной сложности.</p><p class="muted">Рейтинг в партиях с ботом: <b>${S().rating}</b></p><button class="btn wide" data-close>Понятно</button>`);
     else if (g === 'profile') go('profile');
+    else if (g === 'reload') { b.classList.add('spin'); hardReload(); }
     else go('home');
   });
 }
@@ -170,7 +177,7 @@ function renderHome(v) {
       else if (isJump) inner = icon('ff');
       else inner = icon(state === 'done' ? 'check' : lessonIcon(n.lesson));
       const cls = n.kind === 'lesson' ? '' : n.kind;
-      const node = el(`<button class="node ${cls} ${state === 'locked' && !isJump ? 'locked' : ''} ${state}" style="transform:translateX(${off}px);${isJump ? `--c:${c};--cd:${cd}` : ''}" data-id="${n.id}">${inner}</button>`);
+      const node = el(`<button class="node ${cls} ${state === 'locked' && !isJump ? 'locked' : ''} ${state}" style="transform:translateX(${off}px);${state !== 'locked' || isJump ? `--c:${c};--cd:${cd}` : ''}" data-id="${n.id}">${inner}</button>`);
       if (state === 'current') {
         node.insertAdjacentHTML('afterbegin', `<svg class="node-ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" stroke="var(--line)"/><circle cx="50" cy="50" r="44" stroke="${c}" stroke-dasharray="${2 * Math.PI * 44}" stroke-dashoffset="${2 * Math.PI * 44 * (1 - unitProgress(u))}" transform="rotate(-90 50 50)" stroke-linecap="round"/></svg>`);
         node.insertAdjacentHTML('beforeend', `<div class="start-bubble">${S().stats.lessons ? 'Начать' : 'Начни здесь'}</div>`);
@@ -270,7 +277,15 @@ function practiceSteps(kind) {
   return Array.from({ length: 10 }, () => ({ t: 'line', pool: { th: map[kind] || null, lo: R - 250, hi: R + 250 } }));
 }
 function stepByRef(ref) {
-  const [lid, i] = ref.split('#'); const n = NODES.find(x => x.id === lid && x.lesson); return n ? n.lesson.steps[+i] : null;
+  const [lid, i] = ref.split('#'); const n = NODES.find(x => x.id === lid && x.lesson); return n && n.lesson.steps[+i] ? { ...n.lesson.steps[+i], learn: n.id } : null;
+}
+// Тема задачи → урок курса, где её объясняют
+const THEME_UNIT = { mate1: 'u-mate1', mate2: 'u-mate2', hanging: 'u-hanging', capture: 'u-value', fork: 'u-fork', check: 'u-check', tactic: 'u-best', ladder: 'u-motifs', qmate: 'u-mates', disc: 'u-discovered', pin: 'u-pin', skewer: 'u-skewer' };
+function learnFor(st, pz) {
+  let n = st && st.learn ? NODES.find(x => x.id === st.learn) : null;
+  if (!n && pz) { const uid = THEME_UNIT[pz.theme]; n = uid && NODES.find(x => x.unit.id === uid && x.lesson); }
+  if (!n || !n.lesson) return null;
+  return { title: n.lesson.title || n.unit.title, go: () => { const prev = store.streak(); openLesson({ title: n.lesson.title, steps: n.lesson.steps, lessonId: n.id, onDone: (r) => afterLesson(r, prev) }); } };
 }
 function renderPractice(v) {
   const due = store.dueReviews().length;
@@ -302,7 +317,7 @@ function renderPractice(v) {
     const titles = { motifs: 'Мотивы', review: 'Укрепить', mate1: 'Мат в 1', mate2: 'Мат в 2', tactics: 'Тактика', mix: 'Микс' };
     const steps = practiceSteps(k);
     if (k === 'review') steps.unshift({ t: 'say', mood: 'think', text: 'Это режим повторения: задания с ошибками возвращаются, пока ты их не закрепишь. Не спеши и думай!' });
-    openLesson({ title: titles[k], steps, mode: 'review', onDone: () => { const n = steps.filter(s => s.t === 'line').length; for (let i = 0; i < n; i++) bumpDaily('puzzles'); const k2 = store.streak(); if (k2 > prev) showStreakUp(k2); else go('practice'); } });
+    openLesson({ title: titles[k], steps, mode: 'review', learnFor, onDone: () => { const n = steps.filter(s => s.t === 'line').length; for (let i = 0; i < n; i++) bumpDaily('puzzles'); const k2 = store.streak(); if (k2 > prev) showStreakUp(k2); else go('practice'); } });
   });
 }
 
@@ -341,7 +356,7 @@ function renderProfile(v) {
   const lessonsDone = Object.values(s.done).filter(d => !d.skipped).length;
   const sw = (key, label, ic) => `<div class="list-item"><span>${ic}</span><span style="flex:1">${label}</span><button class="switch ${s.settings[key] ? 'on' : ''}" data-set="${key}"></button></div>`;
   const sel = (key, label, ic, opts) => `<div class="list-item"><span>${ic}</span><span style="flex:1">${label}</span><select data-sel="${key}" class="sel">${opts.map(([v2, t]) => `<option value="${v2}" ${String(key === 'goal' ? s.goal : s.settings[key]) === String(v2) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
-  const boards = [['brown', 'Классика'], ['green', 'Зелёная'], ['blue', 'Синяя'], ['purple', 'Фиолетовая'], ['coral', 'Коралловая']].filter(([b]) => s.owned.board.includes(b));
+  const boards = BOARD_THEMES.map(([k, t]) => [k, t]).filter(([b]) => s.owned.board.includes(b));
   const games = (s.games || []).slice(0, 10);
   const p = el(`<div class="page">
     <div class="profile-head"><div style="position:relative">${avatarSVG(s.avatar, 140)}<button class="btn sm blue" data-a="avatar" style="position:absolute;right:-10px;bottom:0;padding:0 10px">✎</button></div><h1>${s.name || 'Шахматист'}</h1><div style="width:100%;max-width:300px"><div class="row" style="justify-content:space-between"><b>Уровень ${LEVEL(s.xp).l}</b><span class="muted">${LEVEL(s.xp).cur}/${LEVEL(s.xp).need} опыта</span></div><div class="bar"><i style="width:${LEVEL(s.xp).cur / LEVEL(s.xp).need * 100}%"></i></div></div><span class="muted">@${(store.activeAccount() || {}).username || 'гость'} · в ХОД · уровень: ${levelName(s.survey.level)} · друзей: ${(s.friends || []).length}</span></div>
@@ -467,23 +482,25 @@ function openAvatarEditor(onSave) {
 }
 // ---------- магазин ----------
 // Нажатие на Хопа на пути — он реагирует фразой и подпрыгивает
-document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('.path-art'); if (!a) return; sfx.tap(); a.classList.remove('hop-jump'); void a.offsetWidth; a.classList.add('hop-jump'); const t = Math.random() < .5 ? pickLine('idle') : pickLine('tips'); toast('🐴 ' + t); try { speak(t); } catch {} });
+document.addEventListener('click', (e) => { const m = e.target.closest && e.target.closest('.path-art .mascot'); if (!m) return; const a = m.closest('.path-art'); if (a.classList.contains('hop-jump')) return; setTimeout(() => a.classList.remove('hop-jump'), 600); sfx.tap(); a.classList.remove('hop-jump'); void a.offsetWidth; a.classList.add('hop-jump'); const t = Math.random() < .5 ? pickLine('idle') : pickLine('tips'); toast('🐴 ' + t); try { speak(t); } catch {} });
 function renderShop(v) {
   const s = S();
   const item = (ic, title, desc, price, key, disabled) => `<div class="shop-item"><div class="si">${ic}</div><div style="flex:1"><b>${title}</b><div class="muted" style="font-size:14px">${desc}</div></div><button class="btn sm ${disabled ? 'gray' : 'blue'}" data-buy="${key}" ${disabled ? 'disabled' : ''}>${disabled || `💎 ${price}`}</button></div>`;
-  const BOARDS = [['green', 'Зелёная доска', '#eeeed2', '#769656', 150], ['blue', 'Синяя доска', '#dee3e6', '#8ca2ad', 150], ['purple', 'Фиолетовая доска', '#e8dff2', '#9f84bd', 200], ['coral', 'Коралловая доска', '#f6e2cf', '#d07f6b', 200]];
+  const BOARDS = BOARD_THEMES.slice(1).map(([k, t, l, d, pr]) => [k, t + ' доска', l, d, pr]);
   const sw = (l, d) => `<div class="swatch"><i style="background:${l}"></i><i style="background:${d}"></i><i style="background:${d}"></i><i style="background:${l}"></i></div>`;
   const p = el(`<div class="page">
     <div class="row" style="justify-content:space-between"><h2>Магазин</h2><span class="stat gems">${icon('gem', 24)}${s.gems}</span></div>
     <div class="card row">${mascotSVG('cheer', { size: 80 })}<p class="muted" style="margin:0">Всё в ХОД бесплатно. Кристаллы зарабатываются уроками, сундуками и заданиями дня — трать их на приятные бонусы!</p></div>
     <div class="cap">Бонусы</div>
     <div class="card" style="padding:0 18px">
-      ${item(icon('snow', 52), 'Заморозка серии', `Сохранит серию, если пропустишь день. Есть: ${s.freeze} из 2`, 200, 'freeze', s.freeze >= 2 ? 'Максимум' : '')}
+      ${item(icon('snow', 52), 'Заморозка серии', `Сохранит серию, если пропустишь день. Есть: ${s.freeze} из 4`, 200, 'freeze', s.freeze >= 4 ? 'Максимум' : '')}
       ${item(icon('bolt', 52), 'Двойной опыт на 15 минут', store.boostOn() ? 'Уже действует!' : 'Все очки опыта ×2', 100, 'boost', store.boostOn() ? 'Активно' : '')}
+      ${item(icon('bolt', 52).replace(/#ffc800/g, '#ce82ff'), 'Двойной опыт на 1 час', 'Для длинной тренировки', 300, 'boost60', store.boostOn() ? 'Активно' : '')}
+      ${item(icon('snow', 52), 'Набор заморозок ×2', 'Сразу две заморозки серии (максимум 4)', 350, 'freeze2', s.freeze >= 3 ? 'Максимум' : '')}
     </div>
     <div class="cap">Темы доски</div>
     <div class="card" style="padding:0 18px">${BOARDS.map(([k, t, l, d, pr]) => item(sw(l, d), t, 'Цвета клеток для уроков и игры', pr, 'board:' + k, s.owned.board.includes(k) ? (s.settings.board === k ? 'Выбрана' : 'Куплено') : '')).join('')}</div>
-    <div class="cap">Наряды для Хопа</div>
+    <div class="cap">Наряды для Хопа · ${HOP_OUTFITS.length - 1}</div>
     <div class="hop-wardrobe">${HOP_OUTFITS.map(([k, t, pr]) => { const own = k === 'none' || (s.owned.hop || []).includes(k), on = hopOutfit() === k; return `<button class="hw ${on ? 'on' : ''}" data-hop="${k}">${mascotSVG('happy', { size: 78, outfit: k })}<b>${t}</b><span>${on ? 'Надето' : own ? 'Надеть' : '💎 ' + pr}</span></button>`; }).join('')}</div>
     <div class="cap">Для аватара</div>
     <p class="muted" style="margin:0">Корона, повязка, солнечные очки и яркие цвета волос — в конструкторе аватара (значок 💎).</p>
@@ -501,12 +518,14 @@ function renderShop(v) {
     setHopOutfit(k); store.save(); go('shop');
   });
   p.querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => {
-    const k = b.dataset.buy; const price = k === 'freeze' ? 200 : k === 'boost' ? 100 : BOARDS.find(x => 'board:' + x[0] === k)[4];
+    const k = b.dataset.buy; const price = { freeze: 200, boost: 100, boost60: 300, freeze2: 350 }[k] || BOARDS.find(x => 'board:' + x[0] === k)[4];
     if (s.gems < price) { sfx.wrong(); toast(`Не хватает ${price - s.gems} 💎`); return; }
     if (!(await confirmBox(`Купить за ${price} 💎?`, 'Купить'))) return;
     s.gems -= price;
     if (k === 'freeze') s.freeze++;
+    else if (k === 'freeze2') s.freeze = Math.min(4, s.freeze + 2);
     else if (k === 'boost') s.boostUntil = Date.now() + 15 * 60000;
+    else if (k === 'boost60') s.boostUntil = Date.now() + 60 * 60000;
     else { const bk = k.split(':')[1]; s.owned.board.push(bk); s.settings.board = bk; applyTheme(); }
     store.save(); sfx.unlock(); confetti(50); toast('Покупка совершена!'); go('shop');
   });
@@ -544,6 +563,13 @@ function showStreakUp(k) {
   $('.btn', back).onclick = () => { back.remove(); go(tab); };
 }
 
+// Обновить страницу: сначала синхронизируем прогресс и подтягиваем новую версию файлов
+async function hardReload() {
+  try { const { syncNow } = await import('./social.js'); await Promise.race([syncNow(), sleep(3000)]); } catch {}
+  try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch {}
+  location.reload();
+}
+window.addEventListener('hod-synced', () => { if (!document.querySelector('.lesson,.onb,.play-layout,.an')) go(tab); });
 // ---------- запуск ----------
 function routeHash() { if (handleRaceHash((v2) => { go('practice'); const vv = $('#view'); vv.innerHTML = ''; renderRace(vv, { back: () => go('practice'), ...v2 }); })) return; const r = handleHash((g) => { go('friends'); openCorr($('#view'), g, go); }); if (r === 'friends') go('friends'); }
 async function boot() {

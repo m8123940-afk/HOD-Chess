@@ -547,3 +547,61 @@ html.board-coral{--sq-l:#f6e2cf;--sq-d:#d07f6b}
 .an,.an .lesson-top{background:#312e2b}
 @media (min-width:900px){.an .lesson-body{overflow:hidden}.an-wrap{height:calc(100dvh - 80px)}.an-side{max-height:calc(100dvh - 90px);overflow:auto}.an-left{max-width:calc(100dvh - 160px)}}
 .an{--board-reserve:170px}
+
+/* 5.6: предходы, стрелки ПКМ, перетаскивание как на Chess.com */
+.sq.pre{box-shadow:inset 0 0 0 999px rgba(244,67,54,.42)}
+.dot.pre{background:rgba(200,40,40,.45)!important}
+.sq.hov{box-shadow:inset 0 0 0 4px rgba(255,255,255,.75)}
+.pc.drag{transition:none!important;z-index:20;pointer-events:none}
+.pc.drag img{transform:scale(1.3);filter:drop-shadow(0 8px 8px rgba(0,0,0,.4));transition:transform .08s}
+.board .arrows{pointer-events:none}
+.stat.reload{color:var(--muted,#777);padding:6px}.stat.reload.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+
+/* 5.6: «костная» анимация Хопа — каждая часть двигается вокруг своего сустава */
+.mascot *{transform-box:view-box}
+.mascot .m-body{transform-origin:100px 184px;animation:boneBody 3.6s ease-in-out infinite}
+.mascot .m-head{transform-origin:120px 132px;animation:boneHead 3.6s ease-in-out infinite}
+.mascot .m-ear{transform-origin:94px 46px;animation:boneEar 3.6s ease-in-out infinite;animation-delay:.25s}
+.mascot .m-mane{transform-origin:60px 170px;animation:boneMane 3.6s ease-in-out infinite;animation-delay:.35s}
+.mascot .m-face{transform-origin:115px 84px;animation:boneLook 7s ease-in-out infinite}
+.mascot .m-eye{transform-box:fill-box;transform-origin:center;animation:hopBlink 4.6s infinite}
+.mascot .m-bone{transform-origin:0 0}
+.mascot .m-wave{animation:boneWave 1.4s ease-in-out infinite}.mascot .m-wave-f{animation:boneWaveF 1.4s ease-in-out infinite;animation-delay:.12s}
+.mascot .m-cheer{animation:boneCheer 1s ease-in-out infinite}.mascot .m-cheer-f{animation:boneCheerF 1s ease-in-out infinite;animation-delay:.1s}
+.mascot .m-teach{animation:boneTeach 2s ease-in-out infinite}.mascot .m-teach-f{animation:boneTeachF 2s ease-in-out infinite;animation-delay:.2s}
+.mascot .m-think{animation:boneThink 3s ease-in-out infinite}
+.mascot-cheer .m-body,.mascot-love .m-body{animation:boneHop .9s cubic-bezier(.3,.7,.4,1) infinite}
+.mascot-sad .m-head{animation:boneSad 4s ease-in-out infinite}
+.mascot-sleep .m-body{animation:boneSleep 4s ease-in-out infinite}
+.mascot.talking .m-mouth{transform-origin:158px 128px;animation:boneTalk .28s ease-in-out infinite}
+@keyframes boneBody{0%,100%{transform:rotate(0) scale(1,1)}50%{transform:rotate(-1.2deg) scale(1.012,.988)}}
+@keyframes boneHead{0%,100%{transform:rotate(0)}50%{transform:rotate(2.2deg)}}
+@keyframes boneEar{0%,80%,100%{transform:rotate(0)}86%{transform:rotate(-12deg)}92%{transform:rotate(4deg)}}
+@keyframes boneMane{0%,100%{transform:rotate(0)}50%{transform:rotate(-1.8deg)}}
+@keyframes boneLook{0%,40%,100%{transform:translate(0,0)}46%,62%{transform:translate(3px,1px)}68%,84%{transform:translate(-2px,0)}}
+@keyframes boneWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+@keyframes boneWaveF{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(28deg)}}
+@keyframes boneCheer{0%,100%{transform:rotate(0)}50%{transform:rotate(-10deg)}}
+@keyframes boneCheerF{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
+@keyframes boneTeach{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}}
+@keyframes boneTeachF{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}}
+@keyframes boneThink{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg)}}
+@keyframes boneHop{0%,100%{transform:translateY(0) scale(1,1)}30%{transform:translateY(0) scale(1.05,.94)}55%{transform:translateY(-10px) scale(.97,1.04)}80%{transform:translateY(0) scale(1.03,.97)}}
+@keyframes boneSad{0%,100%{transform:rotate(3deg) translateY(2px)}50%{transform:rotate(5deg) translateY(4px)}}
+@keyframes boneSleep{0%,100%{transform:rotate(2deg) scale(1,1)}50%{transform:rotate(3deg) scale(1.02,.98)}}
+@keyframes boneTalk{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.35)}}
+
+/* 5.6: чат с Хопом — переписка всегда видна, варианты — компактные «чипсы» */
+.modal.chat{display:flex;flex-direction:column;height:min(86vh,720px);max-height:86vh;padding:12px}
+.chat-head{display:flex;align-items:center;gap:8px;padding:0 4px 8px;border-bottom:2px solid var(--line)}
+.chat-head b{font-size:18px}.chat-x{margin-left:auto;font-size:18px;width:36px;height:36px;border-radius:50%;background:var(--line);border:0}
+.modal.chat .chat-log{flex:1 1 auto;min-height:40%;max-height:none}
+.modal.chat .chat-opts{flex-direction:row;flex-wrap:wrap;gap:6px;max-height:28vh;overflow:auto;flex:0 0 auto;padding-top:6px;border-top:2px solid var(--line)}
+.chip{padding:8px 12px;border-radius:999px;border:2px solid var(--line);border-bottom-width:4px;background:var(--bg);font:800 14px Nunito,system-ui;color:var(--blue)}
+.chip:active{transform:translateY(2px);border-bottom-width:2px}
+.chat-in{display:flex;gap:6px;padding-top:6px}.chat-in input{flex:1;padding:10px 12px;border:2px solid var(--line);border-radius:14px;font:700 15px Nunito,system-ui;background:var(--bg);color:inherit}
+.chat-in button{width:46px;border:0;border-radius:14px;background:var(--green);color:#fff;font-size:18px;box-shadow:0 4px 0 var(--green-d)}
+.feedback .learn-btn{margin-top:8px;width:100%;background:#fff;color:var(--blue);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+@media (min-width:700px){.feedback .fi{flex-wrap:wrap}.feedback .learn-btn{order:3;flex-basis:100%}}
+.arrows .ar.u{animation:none;opacity:.8}
+.chat-log .msg .mascot{flex-shrink:0;width:48px;height:53px}

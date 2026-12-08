@@ -18,7 +18,7 @@ const PRAISE = ['Отлично!', 'Великолепно!', 'Так держа
 const THEME_TEXT = { ladder: 'Мат двумя ладьями («лесенка») в один ход', qmate: 'Поставь мат ферзём в один ход', disc: 'Вскрытый шах: выиграй ферзя', mine: 'Найди ход лучше, чем в партии', mate1: 'Поставь мат в один ход', mate2: 'Поставь мат в два хода', hanging: 'Забери незащищённую фигуру', capture: 'Выиграй материал', fork: 'Найди двойной удар', check: 'Найди сильный шах', tactic: 'Найди лучший ход', promotion: 'Найди лучший ход' };
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 
-export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onDone }) {
+export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onDone, learnFor = null }) {
   const s = store.state();
   const queue = steps.map((st, i) => ({ st, i, retry: false }));
   const tasks = queue.filter(q => q.st.t !== 'say').length;
@@ -59,6 +59,7 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
     $('h3', fb).textContent = title; $('p', fb).innerHTML = text || '';
     const b = $('.btn', fb); b.textContent = btnText; b.className = 'btn ' + (kind === 'bad' ? 'red' : '');
     b.onclick = () => { fb.classList.remove('show'); onNext(); };
+    fb.querySelector('.learn-btn')?.remove();
     requestAnimationFrame(() => fb.classList.add('show')); speak(title + '. ' + (text || ''));
     kind === 'bad' ? sfx.wrong() : sfx.correct(); haptic(kind === 'bad' ? 40 : 12);
   }
@@ -81,7 +82,12 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
     const go = () => next();
     if (st.t === 'say') return go();
     combo = res === 'ok' ? combo + 1 : 0;
-    if (res === 'err') feedback('bad', item.retry ? 'Пока не получилось' : 'Ошибка', why || (pickLine('wrong') + ' Вернёмся к этому заданию в конце урока.'), go, 'Понятно');
+    if (res === 'err') {
+      feedback('bad', item.retry ? 'Пока не получилось' : 'Ошибка', why || (mode === 'review' ? 'Не страшно — эта тема просто ещё не закрепилась.' : pickLine('wrong') + ' Вернёмся к этому заданию в конце урока.'), go, 'Понятно');
+      // «Укрепить»: если задание непонятно — сразу предлагаем урок по этой теме
+      const L = learnFor && learnFor(st, item.pz || (st.pid && PUZZLE_BY_ID[st.pid]));
+      if (L) { const lb = el(`<button class="btn ghost learn-btn">📘 Изучить «${L.title}»</button>`); lb.onclick = () => { fb.classList.remove('show'); close(); L.go(); }; $('.fi', fb).appendChild(lb); }
+    }
     else feedback('ok', res === 'uns' ? 'Верно, но с подсказкой' : combo === 3 ? pickLine('combo3') : combo === 5 ? pickLine('combo5') : pickLine('correct'), why || '', go, 'Продолжить', combo >= 3);
   }
   function next() {

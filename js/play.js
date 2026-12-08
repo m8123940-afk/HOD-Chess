@@ -67,6 +67,7 @@ function startGame(v, onRated) {
   const b = new Board($('[data-board]', root), { orientation: me });
   b.set(ch.fen(), false);
   let over = false, thinking = false, hints = 0;
+  b.premove = { color: me, active: () => !over && (thinking || ch.turn() !== me) };
   const say = (mood, text) => { speak(text); $('[data-say]', root).innerHTML = `${mascotSVG(mood, { size: 64 })}<div class="bubble">${text}</div>`; };
   const kingSq = (c) => { for (const r of ch.board()) for (const p of r) if (p && p.type === 'k' && p.color === c) return p.square; };
   const caps = () => {
@@ -100,7 +101,7 @@ function startGame(v, onRated) {
     ch.inCheck() ? sfx.check() : m.captured ? sfx.capture() : sfx.move(); sync(m);
     if (ch.inCheck()) say('cheer', pickLine('botCheck'));
     else if (m.captured && VAL[m.captured] >= 3) say('happy', pickLine('botTake'));
-    end();
+    if (!end()) setTimeout(() => b.runPremove(), 60);
   }
   function fallback() { // простой выбор: лучшее взятие или случайный ход
     const ms = ch.moves({ verbose: true }); let best = null, bv = -1;
@@ -134,7 +135,7 @@ function startGame(v, onRated) {
   root.querySelectorAll('[data-a]').forEach(x => x.onclick = async () => {
     const a = x.dataset.a; sfx.tap();
     if (a === 'flip') b.flip();
-    if (a === 'undo' && !over && !thinking) { ch.undo(); if (ch.turn() !== me) ch.undo(); const h = ch.history({ verbose: true }); sync(h[h.length - 1], true); hints++; }
+    if (a === 'undo' && !over && !thinking) { b.clearPremoves(); ch.undo(); if (ch.turn() !== me) ch.undo(); const h = ch.history({ verbose: true }); sync(h[h.length - 1], true); hints++; }
     if (a === 'hint' && !over && !thinking && ch.turn() === me) { say('think', 'Хмм… смотри на стрелку.'); try { const r = await bestMove(ch.fen(), { movetime: 500 }); b.arrows([{ from: r.move.slice(0, 2), to: r.move.slice(2, 4), c: 'b' }]); hints++; } catch { say('sad', 'Движок недоступен.'); } }
     if (a === 'resign' && !over && await confirmBox('Сдаться?', 'Сдаться')) finishGame(0, 'Ты сдался', 'happy');
     if (a === 'exit') { if (over || ch.history().length < 2 || await confirmBox('Выйти из партии? Она будет засчитана как поражение.', 'Выйти')) { if (!over && ch.history().length >= 2) finishGame(0, 'Партия прервана', 'happy'); v.innerHTML = ''; renderPlay(v, { onRated }); } }

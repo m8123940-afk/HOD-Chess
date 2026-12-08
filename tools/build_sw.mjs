@@ -8,7 +8,7 @@ const sw = `// Сгенерировано tools/build_sw.mjs. Офлайн: вс
 const CACHE = '${VERSION}';
 const ASSETS = ['./', ${files.map(f => `'./${f}'`).join(', ')}];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(a => c.add(new Request(a, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'hod-meta').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const req = e.request; const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
@@ -18,6 +18,18 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(fetch(req).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(req, c)); } return res; })
     .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))));
 });
+// Напоминание, даже когда ХОД закрыт (Chrome/Edge на Android и ПК, если ХОД установлен как приложение):
+// браузер сам будит этот файл примерно раз в день, без всякого сервера.
+self.addEventListener('periodicsync', (e) => { if (e.tag === 'hod-remind') e.waitUntil(remind()); });
+async function remind() {
+  let st = {}; try { const r = await (await caches.open('hod-meta')).match('./__state'); if (r) st = await r.json(); } catch {}
+  const d = new Date(); const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  if (st.off || st.lastDay === today || st.shown === today) return;
+  const [h, m] = (st.remind || '19:00').split(':').map(Number); if (d.getHours() * 60 + d.getMinutes() < h * 60 + m) return;
+  const lines = ['Пять минут шахмат — и серия продолжается 🔥', 'Хоп приготовил новую задачку 🧩', 'Твоя серия ' + (st.streak || 0) + ' дн. — не дай ей погаснуть!', 'Одна партия с Хопом? ♞'];
+  await self.registration.showNotification('Хоп ждёт тебя! 🐴', { body: lines[Math.floor(Math.random() * lines.length)], icon: './assets/icons/icon-192.png', badge: './assets/icons/icon-192.png', tag: 'hod-remind' });
+  st.shown = today; try { await (await caches.open('hod-meta')).put('./__state', new Response(JSON.stringify(st))); } catch {}
+}
 self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then(cs => cs.length ? cs[0].focus() : self.clients.openWindow('./'))); });
 `;
 fs.writeFileSync(path.join(root, 'sw.js'), sw); console.log('sw.js:', files.length, 'files');

@@ -54,7 +54,7 @@ export function startSocial() {
   onConnect(() => listenFriendAdds());
   onConnect(() => { announce(); watchFriends(); });
   clearInterval(presTimer); presTimer = setInterval(() => { if (!document.hidden) announce(); watchFriends(); }, 60000);
-  store.subscribe(() => { if (Date.now() - lastAnnounce > 20000) { lastAnnounce = Date.now(); announce(); } watchFriends(); syncSoon(); });
+  store.subscribe(() => { if (Date.now() - lastAnnounce > 20000) { lastAnnounce = Date.now(); announce(); scheduleReminder(); } watchFriends(); syncSoon(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) announce(); });
   window.addEventListener('pagehide', () => pub(P + 'p/' + myId(), { on: 0, ts: Date.now() }, { retain: true }));
   checkLeagueWeek(); checkWeeklyQuests(); scheduleReminder();
@@ -162,7 +162,14 @@ export async function scheduleReminder() {
     try { await LN.cancel({ notifications: [{ id: 7001 }] }); if (t) { const [h, m] = t.split(':').map(Number); await LN.schedule({ notifications: [{ id: 7001, title: 'Хоп ждёт тебя! 🐴', body: 'Пять минут шахмат — и серия продолжается 🔥', schedule: { on: { hour: h, minute: m }, repeats: true, allowWhileIdle: true } }] }); } } catch {}
     return;
   }
-  if (!t) return; // в браузере — пока вкладка открыта
+  // В браузере: сообщаем service worker'у время и состояние — он сам покажет напоминание, даже если ХОД закрыт
+  try {
+    const d = Object.keys(s.days || {}).sort().pop() || '';
+    const c = await caches.open('hod-meta'); await c.put('./__state', new Response(JSON.stringify({ remind: t || '19:00', off: !t, lastDay: d, streak: store.streak() })));
+    const reg = await navigator.serviceWorker?.ready;
+    if (t && reg && 'periodicSync' in reg) { const p = await navigator.permissions.query({ name: 'periodic-background-sync' }).catch(() => ({ state: 'denied' })); if (p.state === 'granted') await reg.periodicSync.register('hod-remind', { minInterval: 3 * 3600 * 1000 }); }
+  } catch {}
+  if (!t) return; // запасной вариант — пока вкладка открыта
   const [h, m] = t.split(':').map(Number); const at = new Date(); at.setHours(h, m, 0, 0); if (at < Date.now()) at.setDate(at.getDate() + 1);
   remTimer = setTimeout(() => { if (!store.todayXP()) notify('Хоп ждёт тебя! 🐴', 'Пять минут шахмат — и серия продолжается 🔥'); scheduleReminder(); }, Math.min(at - Date.now(), 2 ** 31 - 1));
 }
@@ -198,9 +205,9 @@ export async function syncDown(login, pin, timeout = 8000) {
   return JSON.parse(new TextDecoder().decode(plain));
 }
 // Слияние двух копий профиля (телефон + компьютер): прогресс не теряется ни с одной стороны
-export function mergeState(a, b) {
+export function mergeState(a, b, preferB = false) {
   if (!a) return b; if (!b) return a;
-  const [nw, od] = (a.upd || 0) >= (b.upd || 0) ? [a, b] : [b, a];
+  const [nw, od] = preferB || (a.upd || 0) < (b.upd || 0) ? [b, a] : [a, b];
   const o = JSON.parse(JSON.stringify(nw));
   const maxMap = (x = {}, y = {}) => { const r = { ...x }; for (const [k, v] of Object.entries(y)) r[k] = Math.max(r[k] || 0, v); return r; };
   const byId = (x = [], y = [], id = 'id') => { const m = new Map(); [...y, ...x].forEach(e => e && m.set(e[id], { ...(m.get(e[id]) || {}), ...e })); return [...m.values()]; };
@@ -215,6 +222,9 @@ export function mergeState(a, b) {
   o.cgames = byId(nw.cgames, od.cgames); o.myPuzzles = byId(nw.myPuzzles, od.myPuzzles);
   o.owned = { ...od.owned, ...nw.owned }; for (const k of Object.keys(od.owned || {})) o.owned[k] = [...new Set([...(od.owned[k] || []), ...((nw.owned || {})[k] || [])])];
   o.seenP = [...new Set([...(od.seenP || []), ...(nw.seenP || [])])].slice(-400);
+  o.rating = Math.max(a.rating || 0, b.rating || 0) === (nw.rating || 0) ? nw.rating : nw.rating;
+  o.gems = Math.max(a.gems || 0, b.gems || 0); o.onboarded = !!(a.onboarded || b.onboarded);
+  if (!nw.avatar && od.avatar) o.avatar = od.avatar; if (!nw.name && od.name) o.name = od.name;
   o.upd = Math.max(a.upd || 0, b.upd || 0);
   return o;
 }
@@ -230,14 +240,24 @@ export async function syncNow({ quiet = true } = {}) {
   try {
     const remote = gAcc ? await G.driveLoad() : await syncDown(syncCred.login, syncCred.pin, 6000);
     const local = S();
-    if (remote && (remote.upd || 0) > (local.syncedUpd || 0)) {
-      const m = mergeState(local, remote); m.syncedUpd = m.upd;
-      if (JSON.stringify(m) !== JSON.stringify(local)) { store.importData(JSON.stringify(m)); if (!quiet) toast('Прогресс с другого устройства загружен ☁️'); }
+    // Сливаем всегда, когда облачная копия изменилась с прошлого раза (раньше сравнение с локальным временем
+    // пропускало изменения другого устройства). Первая синхронизация на устройстве: облачный профиль главный
+    // (аватар, имя, настройки берутся оттуда), числа — максимум из двух.
+    if (remote && remote.v === 5 && (remote.upd || 0) !== (local.remoteUpd || 0)) {
+      const first = !local.remoteUpd;
+      const m = mergeState(local, remote, first); m.remoteUpd = m.upd; m.syncedUpd = m.upd;
+      if (JSON.stringify(m) !== JSON.stringify(local)) {
+        store.importData(JSON.stringify(m));
+        if (m.name) { try { store.updateAccount({ name: m.name }); } catch {} }
+        if (!quiet) toast('Прогресс с другого устройства загружен ☁️');
+        window.dispatchEvent(new Event('hod-synced'));
+      }
     }
+    S().remoteUpd = S().upd; S().syncedUpd = S().upd;
     if (gAcc) await G.driveSave(S()); else await syncUp(syncCred.login, syncCred.pin);
-    S().syncedUpd = S().upd; store.save(false);
+    store.save(false);
     return true;
   } catch { return false; } finally { pulling = false; }
 }
 let syncT = null;
-function syncSoon() { const s = S(); const a = store.activeAccount && store.activeAccount(); if ((!syncCred && !(a && a.google)) || s.settings.autoSync === false) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(), 15000); }
+function syncSoon() { const s = S(); const a = store.activeAccount && store.activeAccount(); if ((!syncCred && !(a && a.google)) || s.settings.autoSync === false) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(), 4000); }

@@ -1,3 +1,4 @@
+import { PRACTICUM_MODULE } from './course3.js';
 // Учебный курс ХОД. Шаги уроков:
 //  say    — объяснение персонажа с доской
 //  tap    — нажать на нужное поле
@@ -329,7 +330,7 @@ const M5 = {
 
 const MOPEN = { id: 'm-open', title: 'Энциклопедия дебютов', color: 'purple', units: OPENING_GROUPS.map(g => ({ id: 'u-' + g.id, title: g.title, mascot: g.mascot, guide: g.guide,
   lessons: openLessons(g.lines.map(([title, san, text, orient], i) => ({ id: `l-${g.id}-${i + 1}`, title, moves: sanLine(san), text, orient }))) })) };
-export const COURSE = [M1, M2, M3, M4, MOPEN, M5, STRATEGY_MODULE].map(m => ({ ...m, units: m.units.filter(u => u.lessons.length) }));
+export const COURSE = [M1, M2, M3, PRACTICUM_MODULE, M4, MOPEN, M5, STRATEGY_MODULE].map(m => ({ ...m, units: m.units.filter(u => u.lessons.length) }));
 export const COLORS = { green: ['#58cc02', '#58a700'], purple: ['#ce82ff', '#a568cc'], blue: ['#1cb0f6', '#1899d6'], pink: ['#e66fd2', '#c24fae'], orange: ['#ff9600', '#e08600'], teal: ['#00c2a0', '#009b80'] };
 // Плоский список узлов пути
 export function flatNodes() {

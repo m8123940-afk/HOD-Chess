@@ -28,8 +28,11 @@
 setTimeout(function(){ if(window.__hodReady) return;
   var b=document.getElementById('boot'); if(!b) return;
   b.style.cssText+=';font-size:18px;padding:24px;text-align:center;line-height:1.5';
-  b.innerHTML='Не удалось запустить приложение.<br>Откройте его через <b>start-local.bat</b> (адрес http://localhost:8080), а не двойным щелчком по index.html.<br><small id="err"></small>';
-},4000);
+  var file=location.protocol==='file:';
+  b.innerHTML=file?'Откройте ХОД через start-local.bat — двойной щелчок по index.html не работает.'
+   :'<div>ХОД<br><span style="font-size:17px;font-weight:700">Загружаем… Интернет медленный, ещё чуть-чуть</span><br><button onclick="location.reload()" style="margin-top:18px;font:800 16px Nunito,system-ui;padding:12px 26px;border:0;border-radius:14px;background:#fff;color:#46a302;box-shadow:0 4px 0 #d7d7d7">Обновить</button></div><small id="err" style="display:none"></small>';
+},6000);
+setTimeout(function(){ if(window.__hodReady) return; var b=document.getElementById('boot'); if(b&&location.protocol!=='file:'){var s=b.querySelector('span'); if(s) s.textContent=navigator.onLine===false?'Нет интернета. Подключитесь и нажмите «Обновить»':'Сеть очень медленная. Нажмите «Обновить» или подождите';}},20000);
 window.addEventListener('error',function(e){var x=document.getElementById('err'); if(x) x.textContent=(e.message||'')+' '+(e.filename||'');});
 </script>
 <script type="module" src="js/app.js"></script>
