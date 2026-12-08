@@ -48,7 +48,8 @@ export function connect() {
       c.on('connect', () => {
         if (done) return; done = true; clearTimeout(t); client = c; connecting = null; setStatus('on');
         c.options.reconnectPeriod = 3000; // после первого успеха — переподключаемся сами
-        c.on('message', (topic, buf) => { let m; try { m = JSON.parse(buf.toString()); } catch { return; } (handlers.get(topic) || []).forEach(f => f(m, topic)); });
+        c.on('message', (topic, buf) => { if (!buf.length) return; let m; try { m = JSON.parse(buf.toString()); } catch { return; }
+          for (const [tp, hs] of handlers) if (tp === topic || (tp.endsWith('/+') && topic.startsWith(tp.slice(0, -1)) && !topic.slice(tp.length - 1).includes('/'))) hs.forEach(f => f(m, topic)); });
         c.on('close', () => setStatus('reconnecting'));
         c.on('reconnect', () => setStatus('reconnecting'));
         c.on('connect', () => { setStatus('on'); connL.forEach(f => { try { f(c); } catch {} }); for (const tp of handlers.keys()) c.subscribe(tp, { qos: 1 }); });
@@ -66,7 +67,7 @@ const connL = new Set();
 export const onConnect = (f) => { connL.add(f); if (client && client.connected) f(client); return () => connL.delete(f); };
 export function sub(topic, fn) { if (!handlers.has(topic)) { handlers.set(topic, new Set()); client && client.subscribe(topic, { qos: 1 }); } handlers.get(topic).add(fn); return () => unsub(topic, fn); }
 function unsub(topic, fn) { const h = handlers.get(topic); if (!h) return; h.delete(fn); if (!h.size) { handlers.delete(topic); client && client.unsubscribe(topic); } }
-export function pub(topic, m, opts = {}) { if (!client) return; client.publish(topic, JSON.stringify({ ...m, from: m.from || myId(), ts: Date.now() }), { qos: 1, ...opts }); }
+export function pub(topic, m, opts = {}) { if (!client) return; const { raw, ...o } = opts; client.publish(topic, raw ? m : JSON.stringify({ ...m, from: m.from || myId(), ts: Date.now() }), { qos: 1, ...o }); }
 
 // ---------- личные сообщения: вызовы от друзей ----------
 const personalL = new Set();
@@ -174,7 +175,8 @@ export function renderOnline(v, { go } = {}) {
   p.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
     sfx.tap(); const a = b.dataset.a;
     try { await connect(); } catch { toast('Не удалось подключиться к серверу онлайн-игры'); return; }
-    if (a === 'quick') { const m = waitBox('Ищем соперника…', `Контроль ${tc}. Обычно это занимает до минуты.`); quickMatch(tc, begin, (n) => { const x = $('[data-sub]', m.el); if (x) x.textContent = `Контроль ${tc}. Сейчас ищут игру: ${n + 1}`; }); }
+    if (a === 'quick') { const m = waitBox('Ищем соперника…', `Контроль ${tc}. Обычно это занимает до минуты.`);
+      setTimeout(() => { if (!seeking || !m.el.isConnected) return; const box = el(`<div class="no-opp"><p class="muted" style="margin:0">Сейчас мало игроков онлайн. Можно подождать или сыграть с ботом своего уровня.</p><button class="btn blue wide" data-bot>🤖 Играть с ботом (~${onlineRating()})</button></div>`); m.el.querySelector('[data-close]').before(box); $('[data-bot]', box).onclick = () => { stopSeek(); m.close(); goRef && goRef('play'); toast('Выбери уровень бота и нажми «Играть»'); }; }, 25000); quickMatch(tc, begin, (n) => { const x = $('[data-sub]', m.el); if (x) x.textContent = `Контроль ${tc}. Сейчас ищут игру: ${n + 1}`; }); }
     if (a === 'host') { const code = hostRoom(tc, begin); waitBox(`Код комнаты: <span class="room-code">${code}</span>`, `Скажи этот код другу. Он нажмёт «Войти по коду». Контроль ${tc}.`); }
     if (a === 'join') {
       const m = modal(`<h2>Войти по коду</h2><input data-in inputmode="numeric" maxlength="4" placeholder="1234" class="code-in"><button class="btn wide" data-ok>Войти</button>`);
@@ -251,11 +253,15 @@ export function startOnline({ gid, color, opp, tc }) {
     if (over || ch.turn() !== color) return;
     const uci = f + t + (pr || ''); const ply = moves.length;
     if (!applyMove(uci, true)) { sync(); return; }
-    pub(topic, { t: 'move', ply, uci, cl: clock[color] });
+    const msg = { t: 'move', ply, uci, cl: clock[color] }; pub(topic, msg);
+    // надёжная доставка: повторяем ход, пока соперник не подтвердит
+    clearInterval(resend); unacked = ply; resend = setInterval(() => { if (over || unacked !== ply) return clearInterval(resend); pub(topic, msg); }, 2500);
   };
+  let resend = null, unacked = -1;
   const off = sub(topic, (m) => {
     if (m.from === myId()) return; lastSeen = Date.now();
-    if (m.t === 'move') { if (m.ply === moves.length) { applyMove(m.uci, false); if (typeof m.cl === 'number' && moves.length > 2) clock[color === 'w' ? 'b' : 'w'] = m.cl; } else if (m.ply > moves.length) pub(topic, { t: 'need', n: moves.length }); }
+    if (m.t === 'ack' && m.ply === unacked) { unacked = -1; clearInterval(resend); }
+    if (m.t === 'move') { if (m.ply <= moves.length) pub(topic, { t: 'ack', ply: m.ply }); if (m.ply === moves.length) { applyMove(m.uci, false); if (typeof m.cl === 'number' && moves.length > 2) clock[color === 'w' ? 'b' : 'w'] = m.cl; } else if (m.ply > moves.length) pub(topic, { t: 'need', n: moves.length }); }
     if (m.t === 'need' || m.t === 'hello') pub(topic, { t: 'sync', moves });
     if (m.t === 'sync' && m.moves.length > moves.length) { for (let i = moves.length; i < m.moves.length; i++) applyMove(m.moves[i], false); }
     if (m.t === 'ping' && m.n < moves.length) pub(topic, { t: 'sync', moves });
@@ -294,7 +300,8 @@ export function startOnline({ gid, color, opp, tc }) {
     $('[data-re]', m.el).onclick = () => { m.close(); const g2 = rid(); if (current) current.rematch = g2; pub(topic, { t: 'rematch', gid: g2 }); toast('Предложение реванша отправлено'); };
     $('[data-new]', m.el).onclick = () => { m.close(); destroy(); goRef ? goRef('online') : null; };
   }
-  function destroy() { clearInterval(tick); clearInterval(ping); off(); if (current === api) current = null; }
+  const offRe = onConnect(() => pub(topic, { t: 'hello' })); // после переподключения — синхронизация ходов
+  function destroy() { clearInterval(tick); clearInterval(ping); clearInterval(resend); offRe(); off(); if (current === api) current = null; }
   const api = { destroy, rematch: null, gid }; current = api;
   sync(); drawClocks();
   return api;

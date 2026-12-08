@@ -27,10 +27,13 @@ async function share(text, url) {
   try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Ссылка скопирована — отправь её другу'); }
   catch { modal(`<h2>Отправь другу эту ссылку</h2><textarea style="width:100%;height:120px;font:inherit;border-radius:12px;border:2px solid var(--line);padding:10px;background:var(--bg2);color:var(--text)">${url}</textarea><button class="btn wide" data-close>Готово</button>`); }
 }
-function addFriend(f) {
+export function addFriend(f, { notifyBack = true } = {}) {
   if (!f || !f.i || f.i === myId()) return false;
   const s = S(); s.friends = s.friends || []; const old = s.friends.find(x => x.i === f.i);
-  if (old) Object.assign(old, f); else s.friends.push(f); store.save(); return !old;
+  if (old) Object.assign(old, f); else s.friends.push(f); store.save();
+  // взаимная дружба: сообщаем другу, чтобы он тоже добавил нас (сработает, даже если он сейчас не в сети)
+  if (notifyBack) import('./social.js').then(m => m.tellFriendAdded(f.i)).catch(() => {});
+  return !old;
 }
 // обработка ссылок #f= и #g=
 export function handleHash(onOpenGame) {

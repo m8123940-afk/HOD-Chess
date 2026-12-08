@@ -1,6 +1,6 @@
 import { COURSE, COLORS, flatNodes } from './course.js';
 import { PUZZLES, PUZZLE_BY_ID } from './puzzles.js';
-import { mascotSVG, HOP_OUTFITS, hopOutfit, setHopOutfit } from './mascot.js';
+import { mascotSVG, HOP_OUTFITS, hopOutfit, setHopOutfit, HOP_COLORS, hopColor, setHopColor } from './mascot.js';
 import { icon, LOGO } from './icons.js';
 import { sfx, setSound, unlockAudio } from './sound.js';
 import { el, $, $$, toast, modal, confirmBox, confetti, sleep } from './ui.js';
@@ -13,7 +13,7 @@ import { renderFriends, handleHash, openCorr } from './friends.js';
 import { renderOnline, autoConnect, onlineRating } from './online.js';
 import { checkAchievements, achievementsHTML } from './achievements.js';
 import { renderEndgames, openTraps } from './endgames.js';
-import { startSocial, weeklyQuestsHTML, bindWeeklyQuests, setReminder, syncUp, syncDown, setSyncCred } from './social.js';
+import { startSocial, weeklyQuestsHTML, bindWeeklyQuests, setReminder, syncUp, syncDown, setSyncCred, rememberCred, forgetCred, syncNow } from './social.js';
 import { openAnalysis } from './analysis.js';
 import { openChat, pickLine, greeting } from './hop.js';
 import { BOARD_PREFS } from './board.js';
@@ -189,7 +189,7 @@ function renderHome(v) {
     });
     unitEl.appendChild(nodesEl); wrap.appendChild(unitEl);
   }));
-  wrap.appendChild(el(`<div style="text-align:center;padding:30px 0;color:var(--text3)">${mascotSVG('sleep', { size: 120 })}<p>Новые разделы скоро появятся!</p></div>`));
+  wrap.appendChild(el(`<div style="text-align:center;padding:30px 0 10px;color:var(--text3)">${mascotSVG('proud', { size: 110 })}<p>Ты дошёл до конца пути — тренируйся в «Укрепить» и играй онлайн!</p></div>`));
   const hi = el(`<button class="card row" style="width:100%;text-align:left;margin-bottom:14px;gap:12px">${mascotSVG('wave', { size: 64 })}<div style="flex:1"><b>${greeting()}</b><div class="muted" style="font-size:14px">Нажми, чтобы поговорить с Хопом</div></div>${icon('chat')}</button>`);
   hi.onclick = () => { sfx.tap(); openChat({ onGo: go }); }; wrap.prepend(hi);
   document.addEventListener('click', hidePop, { once: true });
@@ -308,13 +308,34 @@ function renderPractice(v) {
 
 // ---------- Профиль ----------
 const MEDALS = [
-  { t: 'Первый урок', ok: (s) => s.stats.lessons >= 1, c: '#58cc02' },
-  { t: '10 уроков', ok: (s) => s.stats.lessons >= 10, c: '#1cb0f6' },
-  { t: 'Без ошибок', ok: (s) => s.stats.perfect >= 1, c: '#ffc800' },
-  { t: '50 задач', ok: (s) => s.stats.puzzles >= 50, c: '#ce82ff' },
-  { t: 'Победа над ботом', ok: (s) => s.stats.wins >= 1, c: '#ff9600' },
-  { t: 'Неделя в ударе', ok: () => store.streak() >= 7, c: '#ff4b4b' },
+  { t: 'Первый урок', ok: (s) => s.stats.lessons >= 1, c: '#58cc02', e: 'pawn' },
+  { t: '10 уроков', ok: (s) => s.stats.lessons >= 10, c: '#1cb0f6', e: 'ten' },
+  { t: 'Без ошибок', ok: (s) => s.stats.perfect >= 1, c: '#ffc800', e: 'star' },
+  { t: '50 задач', ok: (s) => s.stats.puzzles >= 50, c: '#ce82ff', e: 'target' },
+  { t: 'Победа над ботом', ok: (s) => s.stats.wins >= 1, c: '#ff9600', e: 'crown' },
+  { t: 'Неделя в ударе', ok: () => store.streak() >= 7, c: '#ff4b4b', e: 'flame' },
 ];
+// Детальная медаль: лента, металлический ободок, выпуклый диск, эмблема
+function medalSVG(m, locked) {
+  const c = locked ? '#b7bec5' : m.c, id = 'md' + Math.random().toString(36).slice(2, 7);
+  const E = {
+    pawn: '<circle cx="50" cy="46" r="7"/><path d="M43 66 Q45 55 50 53 Q55 55 57 66Z"/><rect x="40" y="66" width="20" height="6" rx="3"/>',
+    ten: '<text x="50" y="66" text-anchor="middle" font-size="26" font-weight="900" font-family="Nunito,system-ui,sans-serif">10</text>',
+    star: '<path d="M50 40l5.3 10.8 11.9 1.7-8.6 8.4 2 11.8L50 67.1l-10.6 5.6 2-11.8-8.6-8.4 11.9-1.7z"/>',
+    target: '<circle cx="50" cy="57" r="14" fill="none" stroke="#fff" stroke-width="4"/><circle cx="50" cy="57" r="5"/><path d="M50 57 L66 41" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
+    crown: '<path d="M36 68 L34 46 L43 54 L50 42 L57 54 L66 46 L64 68Z"/>',
+    flame: '<path d="M50 40 C 58 50 64 54 62 64 C 61 71 56 74 50 74 C 44 74 38 70 38 63 C 38 56 44 54 46 48 C 48 54 52 56 52 56 C 52 50 50 46 50 40Z"/>',
+  }[m.e];
+  return `<svg viewBox="0 0 100 110" width="72" height="80" aria-hidden="true"><defs>
+    <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="${locked ? '#d5dadf' : '#ffcf3a'}"/><stop offset="1" stop-color="${locked ? '#9aa3ab' : '#d89200'}"/></linearGradient>
+    <radialGradient id="${id}d" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="1"/></radialGradient></defs>
+    <path d="M30 2 H46 L56 30 H40Z" fill="${locked ? '#c9cfd4' : '#1cb0f6'}"/><path d="M70 2 H54 L44 30 H60Z" fill="${locked ? '#aeb6bd' : '#ff4b4b'}"/>
+    <circle cx="50" cy="60" r="38" fill="url(#${id}r)"/><circle cx="50" cy="60" r="38" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="2"/>
+    ${Array.from({ length: 24 }, (_, k) => { const a = k / 24 * Math.PI * 2; return `<circle cx="${50 + Math.cos(a) * 34.5}" cy="${60 + Math.sin(a) * 34.5}" r="1.3" fill="rgba(0,0,0,.18)"/>`; }).join('')}
+    <circle cx="50" cy="60" r="29" fill="url(#${id}d)"/><circle cx="50" cy="60" r="29" fill="none" stroke="rgba(0,0,0,.15)" stroke-width="2"/>
+    <g fill="#fff" opacity="${locked ? .8 : 1}" style="filter:drop-shadow(0 2px 0 rgba(0,0,0,.18))" transform="translate(0 -1)">${E}</g>
+    <path d="M27 46 A28 28 0 0 1 52 31" stroke="#fff" stroke-width="3" fill="none" opacity=".45" stroke-linecap="round"/></svg>`;
+}
 function renderProfile(v) {
   const s = S(); const k = store.streak();
   const lessonsDone = Object.values(s.done).filter(d => !d.skipped).length;
@@ -338,7 +359,7 @@ function renderProfile(v) {
     <div class="cap">Достижения</div>
     ${achievementsHTML()}
     <div class="cap">Медали</div>
-    <div class="medals">${MEDALS.map(m => `<div class="medal ${m.ok(s) ? '' : 'locked'}"><div class="mi" style="--c:${m.c}">${icon('medal', 40).replace('currentColor', m.c)}</div>${m.t}</div>`).join('')}</div>
+    <div class="medals">${MEDALS.map(m => `<div class="medal ${m.ok(s) ? '' : 'locked'}">${medalSVG(m, !m.ok(s))}<span>${m.t}</span></div>`).join('')}</div>
     <div class="cap">Мои партии</div>
     ${games.length ? `<div class="card" style="padding:4px 16px">${games.map((g, i) => `<div class="list-item"><div style="flex:1"><b>${g.white} — ${g.black}</b><div class="muted" style="font-size:13px">${g.date} · ${g.result || '…'} · ${Math.ceil(g.moves.length / 2)} ходов</div></div><button class="btn sm blue" data-an="${i}">${icon('analysis')} Анализ</button></div>`).join('')}</div>` : '<p class="muted" style="margin:0">Сыграй с Хопом или с другом — партии появятся здесь, и их можно будет разобрать с движком.</p>'}
     <div class="cap">Настройки</div>
@@ -362,14 +383,19 @@ function renderProfile(v) {
       ${sw('dots', 'Показывать возможные ходы', icon('check', 24))}
       ${sw('autoQueen', 'Всегда превращать в ферзя', icon('crown', 24))}
     </div>
+    <div class="cap">Цвет тренера Хопа</div>
+    <div class="card hop-colors">${HOP_COLORS.map(([k, t, c]) => `<button class="hc ${hopColor() === k ? 'on' : ''}" data-hc="${k}" title="${t}" style="--c:${c.body}"><i></i><span>${t}</span></button>`).join('')}</div>
     <div class="cap">Напоминание</div>
     <div class="card row" style="gap:12px"><span style="font-size:28px">⏰</span><div style="flex:1"><b>Напоминать о занятиях</b><div class="muted" style="font-size:13px">${window.Capacitor ? 'Каждый день в выбранное время' : 'В браузере — пока ХОД открыт (в Android-приложении — всегда)'}</div></div><input type="time" data-remind value="${s.settings.remind || ''}" class="time-in"></div>
     <div class="cap">Синхронизация между устройствами</div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <p class="muted" style="margin:0;font-size:14px">Копия профиля шифруется твоим логином и PIN и хранится на бесплатном сервере. На другом устройстве: «Войти» → «Загрузить из облака» с тем же логином и PIN.</p>
+      ${(store.activeAccount() || {}).google ? `<div class="row" style="gap:10px"><span style="font-size:24px">✅</span><div style="flex:1"><b>Google: ${(store.activeAccount().google.email || '')}</b><div class="muted" style="font-size:13px">Прогресс автоматически сохраняется в твоём Google Drive</div></div><button class="btn sm gray" data-a="g-sync">Синхр.</button></div>` : `<button class="btn-google" data-a="g-link"><span>Привязать Google — синхронизация без PIN</span></button><div class="or"><span>или через логин и PIN</span></div>`}
+      <details class="more-sync"><summary>Без Google: логин и PIN</summary>
+      <p class="muted" style="margin:6px 0;font-size:14px">Копия профиля шифруется твоим логином и PIN и хранится на бесплатном сервере. На другом устройстве: «Войти в профиль» → «Загрузить из облака» с тем же логином и PIN.</p>
       <input data-sl placeholder="Логин" value="${(store.activeAccount() || {}).username || ''}" class="txt-in"><input data-sp placeholder="PIN (4–8 цифр)" type="password" inputmode="numeric" class="txt-in">
       <div class="row"><button class="btn blue" style="flex:1" data-a="sync-up">☁️ Сохранить в облако</button><button class="btn ghost" style="flex:1" data-a="sync-down">Загрузить</button></div>
-      ${sw('autoSync', 'Сохранять в облако автоматически', '🔄')}
+      </details>
+      ${sw('autoSync', 'Синхронизировать автоматически', '🔄')}
     </div>
     <button class="btn ghost wide" data-a="name">Изменить имя</button>
     <button class="btn ghost wide" data-a="survey">Пройти опрос заново</button>
@@ -382,7 +408,8 @@ function renderProfile(v) {
     <p class="muted" style="font-size:12px;text-align:center">ХОД 5.2 · фигуры cburnett (Lichess, GPLv2+) · движок Stockfish 17.1 (GPLv3)</p>
   </div>`);
   v.appendChild(p);
-  p.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k2 = b.dataset.set; s.settings[k2] = !s.settings[k2]; store.save(); applyTheme(); b.classList.toggle('on'); sfx.tap(); if (k2 === 'autoSync' && !s.settings.autoSync) localStorage.removeItem('hod_sync_' + (store.activeAccount() || {}).id); if (k2 === 'autoSync' && s.settings.autoSync) toast('Нажми «Сохранить в облако» с логином и PIN — дальше будет автоматически'); });
+  p.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k2 = b.dataset.set; s.settings[k2] = !s.settings[k2]; store.save(); applyTheme(); b.classList.toggle('on'); sfx.tap(); if (k2 === 'autoSync' && !s.settings.autoSync) forgetCred(); if (k2 === 'autoSync' && s.settings.autoSync) toast('Нажми «Сохранить в облако» с логином и PIN — дальше будет автоматически'); });
+  p.querySelectorAll('[data-hc]').forEach(x => x.onclick = () => { sfx.tap(); setHopColor(x.dataset.hc); go('profile'); toast('Хоп сменил цвет! 🎨'); });
   $('[data-remind]', p).onchange = async (e) => { const ok = await setReminder(e.target.value); if (ok && e.target.value) toast(`Напомню в ${e.target.value} ⏰`); };
   p.querySelectorAll('[data-sel]').forEach(x => x.onchange = (e) => { const k2 = x.dataset.sel; if (k2 === 'goal') s.goal = +e.target.value; else s.settings[k2] = e.target.value; store.save(); applyTheme(); renderChrome(); });
   p.querySelectorAll('[data-an]').forEach(b => b.onclick = () => { const g = games[+b.dataset.an]; openAnalysis({ moves: g.moves, me: g.me, white: g.white, black: g.black }); });
@@ -395,11 +422,19 @@ function renderProfile(v) {
     if (a === 'testvoice') speak('Привет! Я Хоп. Давай играть в шахматы!');
     if (a === 'name') { const m = modal(`<h2>Как тебя зовут?</h2><input data-n value="${s.name || ''}" maxlength="24" style="font:inherit;font-size:18px;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);color:var(--text)"><button class="btn wide" data-ok>Сохранить</button>`); m.el.querySelector('[data-ok]').onclick = () => { s.name = m.el.querySelector('[data-n]').value.trim(); store.updateAccount({ name: s.name }); store.save(); m.close(); go('profile'); }; }
     if (a === 'survey') { runOnboarding({ redo: true, onDone: () => go('home') }); }
+    if (a === 'g-link' || a === 'g-sync') {
+      const G = await import('./google.js');
+      if (!G.googleConfigured()) return toast('Вход через Google ещё не включён (нужен Client ID — см. README)');
+      try { b.disabled = true; if (a === 'g-link') { await G.googleToken(); const pr = await G.googleProfile(); store.updateAccount({ google: { sub: pr.sub, email: pr.email, picture: pr.picture } }); }
+        await syncNow({ quiet: false }); sfx.complete(); toast('Синхронизировано с Google Drive ☁️'); go('profile'); }
+      catch { toast('Не удалось подключиться к Google'); } finally { b.disabled = false; }
+      return;
+    }
     if (a === 'sync-up' || a === 'sync-down') {
       const l = $('[data-sl]', p).value.trim(), pn = $('[data-sp]', p).value.trim();
       if (!l || !/^\d{4,8}$/.test(pn)) return toast('Введи логин и PIN из 4–8 цифр');
       try {
-        if (a === 'sync-up') { b.disabled = true; await syncUp(l, pn); setSyncCred(l, pn); if (S().settings.autoSync) localStorage.setItem('hod_sync_' + store.activeAccount().id, JSON.stringify({ l, p: pn })); sfx.complete(); toast('Профиль сохранён в облако ☁️'); }
+        if (a === 'sync-up') { b.disabled = true; rememberCred(l, pn); await syncNow({ quiet: false }); sfx.complete(); toast('Профиль сохранён в облако ☁️'); }
         else { b.disabled = true; const o = await syncDown(l, pn); if (!o) { toast('В облаке нет профиля с таким логином и PIN'); } else if (await confirmBox(`Найден профиль «${o.name || l}»: ${o.xp} опыта. Заменить текущий прогресс?`, 'Загрузить')) { store.importData(JSON.stringify(o)); sfx.complete(); location.reload(); } }
       } catch (e) { toast('Нет связи с сервером или неверный PIN'); } finally { b.disabled = false; }
       return;
@@ -518,10 +553,10 @@ async function boot() {
   document.body.appendChild(splash);
   await sleep(900); splash.style.opacity = 0; setTimeout(() => splash.remove(), 400);
   if (store.applyFreeze()) setTimeout(() => toast('❄️ Заморозка спасла твою серию!'), 1200);
-  if (!store.activeAccount()) { go('home'); showWelcome({ onStart: () => runOnboarding({ onDone: () => showRegister({ onDone: () => location.reload() }) }) }); }
+  if (!store.activeAccount()) { go('home'); showWelcome({ onStart: (o = {}) => runOnboarding({ onDone: () => o.skipRegister || store.activeAccount() ? location.reload() : showRegister({ onDone: () => location.reload() }) }) }); }
   else if (!S().onboarded) runOnboarding({ onDone: () => { go('home'); routeHash(); } }); else { go('home'); routeHash(); }
   window.addEventListener('hashchange', routeHash);
-  setTimeout(() => { if (store.activeAccount()) { autoConnect(); startSocial(); try { const c = JSON.parse(localStorage.getItem('hod_sync_' + store.activeAccount().id) || 'null'); if (c) setSyncCred(c.l, c.p); } catch {} } }, 2500);
+  setTimeout(() => { if (store.activeAccount()) { autoConnect(); startSocial(); } }, 2500);
   store.subscribe(() => { checkAchievements(); if (document.querySelector('.lesson,.onb')) return; renderChrome(); });
   checkAchievements();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -36,13 +36,32 @@ function watchFriends() {
   }
 }
 let presTimer = null, lastAnnounce = 0;
+// ---------- взаимное добавление в друзья ----------
+export async function tellFriendAdded(fid) {
+  const s = S(); const me = { i: myId(), n: s.name || 'Шахматист', a: s.avatar };
+  try { await connect(); pub(P + 'fr/' + fid + '/' + myId(), { p: me }, { retain: true }); } catch {}
+}
+function listenFriendAdds() {
+  sub(P + 'fr/' + myId() + '/+', async (m, topic) => {
+    if (!m || !m.p || !m.p.i) return;
+    const { addFriend } = await import('./friends.js');
+    const isNew = addFriend(m.p, { notifyBack: false });
+    if (isNew) { sfx.unlock(); toast(`${m.p.n} добавил тебя в друзья 🤝`); }
+    pub(topic, '', { retain: true, raw: true }); // убираем «письмо», чтобы не пришло снова
+  });
+}
 export function startSocial() {
+  onConnect(() => listenFriendAdds());
   onConnect(() => { announce(); watchFriends(); });
   clearInterval(presTimer); presTimer = setInterval(() => { if (!document.hidden) announce(); watchFriends(); }, 60000);
   store.subscribe(() => { if (Date.now() - lastAnnounce > 20000) { lastAnnounce = Date.now(); announce(); } watchFriends(); syncSoon(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) announce(); });
   window.addEventListener('pagehide', () => pub(P + 'p/' + myId(), { on: 0, ts: Date.now() }, { retain: true }));
   checkLeagueWeek(); checkWeeklyQuests(); scheduleReminder();
+  try { const c = JSON.parse(localStorage.getItem(credKey()) || 'null'); if (c) setSyncCred(c.l, c.p); } catch {}
+  onConnect(() => syncNow({ quiet: false })); syncNow({ quiet: false });
+  setInterval(() => { if (!document.hidden) syncNow({ quiet: false }); }, 90000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow({ quiet: false }); });
 }
 
 // ---------- рейтинг друзей (онлайн) ----------
@@ -164,11 +183,11 @@ let syncCred = null;
 export function setSyncCred(login, pin) { syncCred = login && pin ? { login, pin } : null; }
 export async function syncUp(login, pin) {
   await connect(); const { key, topic } = await keyFor(login, pin);
-  const s = S(); s.syncTs = Date.now();
+  const s = S();
   const plain = await gz(new TextEncoder().encode(JSON.stringify(s)), true); const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
-  pub(topic, { v: 1, z: 'CompressionStream' in window ? 1 : 0, iv: b64(iv), d: b64(ct), ts: s.syncTs }, { retain: true });
-  store.save(); return true;
+  pub(topic, { v: 1, z: 'CompressionStream' in window ? 1 : 0, iv: b64(iv), d: b64(ct), ts: Date.now() }, { retain: true });
+  return true;
 }
 export async function syncDown(login, pin, timeout = 8000) {
   await connect(); const { key, topic } = await keyFor(login, pin);
@@ -178,5 +197,47 @@ export async function syncDown(login, pin, timeout = 8000) {
   if (m.z) plain = await gz(plain, false);
   return JSON.parse(new TextDecoder().decode(plain));
 }
+// Слияние двух копий профиля (телефон + компьютер): прогресс не теряется ни с одной стороны
+export function mergeState(a, b) {
+  if (!a) return b; if (!b) return a;
+  const [nw, od] = (a.upd || 0) >= (b.upd || 0) ? [a, b] : [b, a];
+  const o = JSON.parse(JSON.stringify(nw));
+  const maxMap = (x = {}, y = {}) => { const r = { ...x }; for (const [k, v] of Object.entries(y)) r[k] = Math.max(r[k] || 0, v); return r; };
+  const byId = (x = [], y = [], id = 'id') => { const m = new Map(); [...y, ...x].forEach(e => e && m.set(e[id], { ...(m.get(e[id]) || {}), ...e })); return [...m.values()]; };
+  o.xp = Math.max(a.xp || 0, b.xp || 0);
+  o.days = maxMap(a.days, b.days);
+  o.done = { ...od.done, ...nw.done }; for (const k of Object.keys(od.done || {})) if (nw.done && nw.done[k]) o.done[k] = { ...nw.done[k], best: Math.max(nw.done[k].best || 0, od.done[k].best || 0), times: Math.max(nw.done[k].times || 0, od.done[k].times || 0) };
+  o.chests = { ...od.chests, ...nw.chests }; o.frozen = { ...od.frozen, ...nw.frozen };
+  o.review = { ...od.review, ...nw.review }; for (const [k, v] of Object.entries(od.review || {})) if (nw.review && nw.review[k] && (v.seen || 0) > (nw.review[k].seen || 0)) o.review[k] = v;
+  o.stats = maxMap(a.stats, b.stats); o.ach = maxMap(a.ach, b.ach); o.eg = maxMap(a.eg, b.eg);
+  o.friends = byId(nw.friends, od.friends, 'i');
+  o.games = byId(nw.games, od.games).sort((x, y) => (y.date || 0) - (x.date || 0)).slice(0, 60);
+  o.cgames = byId(nw.cgames, od.cgames); o.myPuzzles = byId(nw.myPuzzles, od.myPuzzles);
+  o.owned = { ...od.owned, ...nw.owned }; for (const k of Object.keys(od.owned || {})) o.owned[k] = [...new Set([...(od.owned[k] || []), ...((nw.owned || {})[k] || [])])];
+  o.seenP = [...new Set([...(od.seenP || []), ...(nw.seenP || [])])].slice(-400);
+  o.upd = Math.max(a.upd || 0, b.upd || 0);
+  return o;
+}
+const credKey = () => 'hod_sync_' + ((store.activeAccount && store.activeAccount()) || {}).id;
+export function rememberCred(login, pin) { setSyncCred(login, pin); try { localStorage.setItem(credKey(), JSON.stringify({ l: login, p: pin })); } catch {} }
+export function forgetCred() { syncCred = null; try { localStorage.removeItem(credKey()); } catch {} }
+export const hasCred = () => !!syncCred;
+// Подтянуть изменения с другого устройства и отправить свои
+let pulling = false;
+export async function syncNow({ quiet = true } = {}) {
+  const G = await import('./google.js'); const gAcc = G.googleAccount();
+  if ((!syncCred && !gAcc) || pulling) return false; pulling = true;
+  try {
+    const remote = gAcc ? await G.driveLoad() : await syncDown(syncCred.login, syncCred.pin, 6000);
+    const local = S();
+    if (remote && (remote.upd || 0) > (local.syncedUpd || 0)) {
+      const m = mergeState(local, remote); m.syncedUpd = m.upd;
+      if (JSON.stringify(m) !== JSON.stringify(local)) { store.importData(JSON.stringify(m)); if (!quiet) toast('Прогресс с другого устройства загружен ☁️'); }
+    }
+    if (gAcc) await G.driveSave(S()); else await syncUp(syncCred.login, syncCred.pin);
+    S().syncedUpd = S().upd; store.save(false);
+    return true;
+  } catch { return false; } finally { pulling = false; }
+}
 let syncT = null;
-function syncSoon() { const s = S(); if (!s.settings || !s.settings.autoSync || !syncCred) return; clearTimeout(syncT); syncT = setTimeout(() => syncUp(syncCred.login, syncCred.pin).catch(() => {}), 30000); }
+function syncSoon() { const s = S(); const a = store.activeAccount && store.activeAccount(); if ((!syncCred && !(a && a.google)) || s.settings.autoSync === false) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(), 15000); }

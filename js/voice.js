@@ -13,11 +13,11 @@ export function speak(html) {
   const p = plugin();
   if (p) { p.stop().catch(() => {}); p.speak({ text, lang: 'ru-RU', rate: cfg.rate, pitch: cfg.pitch, volume: 1 }).catch(() => {}); return; }
   try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'ru-RU'; u.rate = cfg.rate; u.pitch = cfg.pitch;
-    const vs = voices(); const pick = vs.find(v => v.name === cfg.voice) || vs.find(v => /Google|Svetlana|Dariya|Irina|Pavel|Dmitry|Microsoft/i.test(v.name)) || vs[0];
-    if (pick) u.voice = pick;
-    speechSynthesis.speak(u);
+    const synth = window.speechSynthesis; synth.cancel(); if (synth.paused) synth.resume();
+    const vs = voices(); const pick = vs.find(v => v.name === cfg.voice) || vs.find(v => /Google|Svetlana|Dariya|Irina|Pavel|Dmitry|Microsoft|Milena|Yuri/i.test(v.name)) || vs[0];
+    // Chrome обрывает длинные фразы — читаем по предложениям; после cancel() нужна пауза, иначе на Android бывает тишина
+    const parts = text.match(/[^.!?…]+[.!?…]*/g) || [text];
+    setTimeout(() => parts.forEach(t => { t = t.trim(); if (!t) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'ru-RU'; u.rate = cfg.rate; u.pitch = cfg.pitch; u.volume = 1; if (pick) u.voice = pick; synth.speak(u); }), 60);
   } catch {}
 }
 export function stopSpeak() { try { const p = plugin(); if (p) p.stop(); else speechSynthesis.cancel(); } catch {} }

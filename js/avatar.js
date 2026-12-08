@@ -28,9 +28,11 @@ export function avatarSVG(a = AV_DEFAULT, size = 80) {
   const O = AV_OPTS, pick = (k) => O[k][a[k]] ?? O[k][0];
   const bgV = pick('bg'), skin = pick('skin'), hc = pick('hairColor'), sc = pick('shirtColor'), ec = pick('eyeColor');
   const hair = pick('hair'), uid = 'av' + Math.random().toString(36).slice(2, 7);
+  const lite = size < 64; // маленький аватар: без мелких деталей, чтобы не было «каши»
   const ink = '#3c2a1e', skinD = darken(skin, .86);
   // фон
-  const bg = bgV[0] === '#' ? `<rect width="200" height="200" fill="${bgV}"/><circle cx="100" cy="230" r="150" fill="#fff" opacity=".25"/>` : {
+  const bgSolid = { chess: '#dfe8c8', sunset: '#ffb0a0', night: '#2b376b', board: '#d2ab82' };
+  const bg = lite ? `<rect width="200" height="200" fill="${bgV[0] === '#' ? bgV : bgSolid[bgV]}"/>` : bgV[0] === '#' ? `<rect width="200" height="200" fill="${bgV}"/><circle cx="100" cy="230" r="150" fill="#fff" opacity=".25"/>` : {
     chess: `<rect width="200" height="200" fill="#eeeed2"/><g fill="#b9cf8f">${Array.from({ length: 64 }, (_, k) => (k % 8 + (k >> 3)) % 2 ? `<rect x="${k % 8 * 25}" y="${(k >> 3) * 25}" width="25" height="25"/>` : '').join('')}</g><rect width="200" height="200" fill="#fff" opacity=".35"/>`,
     sunset: `<defs><linearGradient id="${uid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb36b"/><stop offset=".6" stop-color="#ff7aa8"/><stop offset="1" stop-color="#ce82ff"/></linearGradient></defs><rect width="200" height="200" fill="url(#${uid}s)"/><circle cx="150" cy="60" r="22" fill="#fff3b0" opacity=".9"/>`,
     night: `<rect width="200" height="200" fill="#1f2a5a"/><g fill="#fff">${[[30, 30], [160, 40], [60, 70], [140, 90], [20, 120], [180, 140], [100, 20]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2"/>`).join('')}</g><circle cx="160" cy="44" r="14" fill="#fff3b0"/><circle cx="166" cy="40" r="12" fill="#1f2a5a"/>`,
@@ -64,7 +66,7 @@ export function avatarSVG(a = AV_DEFAULT, size = 80) {
   }[hair] || '';
   const hl = hair !== 'none' && hair !== 'buzz' ? `<path d="M76 56 Q96 46 118 52" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".25"/>` : '';
   const eyesY = 98;
-  const pup = (x) => `<circle cx="${x}" cy="${eyesY}" r="5.4" fill="${ec}"/><circle cx="${x}" cy="${eyesY}" r="2.6" fill="#1a1410"/><circle cx="${x + 2}" cy="${eyesY - 2}" r="1.7" fill="#fff"/>`;
+  const pup = (x) => lite ? `<circle cx="${x}" cy="${eyesY}" r="7" fill="#1a1410"/><circle cx="${x + 2.5}" cy="${eyesY - 2.5}" r="2.4" fill="#fff"/>` : `<circle cx="${x}" cy="${eyesY}" r="5.4" fill="${ec}"/><circle cx="${x}" cy="${eyesY}" r="2.6" fill="#1a1410"/><circle cx="${x + 2}" cy="${eyesY - 2}" r="1.7" fill="#fff"/>`;
   const eyes = {
     round: pup(84) + pup(116),
     happy: `<path d="M77 ${eyesY + 2} q7 -9 14 0M109 ${eyesY + 2} q7 -9 14 0" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
@@ -143,7 +145,7 @@ export function avatarSVG(a = AV_DEFAULT, size = 80) {
     bow: `<g transform="translate(128 52)"><path d="M0 0 L-16 -10 L-16 10Z M0 0 L16 -10 L16 10Z" fill="#ff7aa8"/><circle r="5" fill="#e0558b"/></g>`,
     chef: `<path d="M64 78 h72 v-12 h-72z" fill="#fff" stroke="#ddd" stroke-width="2"/><g fill="#fff" stroke="#ddd" stroke-width="2"><circle cx="78" cy="50" r="18"/><circle cx="100" cy="40" r="20"/><circle cx="122" cy="50" r="18"/></g><rect x="66" y="52" width="68" height="16" fill="#fff"/>`,
   }[pick('hat')];
-  return `<svg width="${size}" height="${size}" viewBox="0 0 200 200" class="avatar" aria-hidden="true"><defs><clipPath id="${uid}"><circle cx="100" cy="100" r="100"/></clipPath>
+  const out = `<svg width="${size}" height="${size}" viewBox="0 0 200 200" class="avatar" aria-hidden="true" shape-rendering="geometricPrecision"><defs><clipPath id="${uid}"><circle cx="100" cy="100" r="100"/></clipPath>
   <radialGradient id="${uid}f" cx=".42" cy=".38" r=".75"><stop offset="0" stop-color="${skin}"/><stop offset=".75" stop-color="${skin}"/><stop offset="1" stop-color="${skinD}"/></radialGradient></defs>
   <g clip-path="url(#${uid})">${bg}${back}${body}
   <rect x="86" y="128" width="28" height="26" rx="8" fill="${darken(skin, .88)}"/>
@@ -151,5 +153,6 @@ export function avatarSVG(a = AV_DEFAULT, size = 80) {
   <g fill="url(#${uid}f)">${faceSh}</g>
   <ellipse cx="74" cy="114" rx="7" ry="4" fill="#ff8fa3" opacity=".3"/><ellipse cx="126" cy="114" rx="7" ry="4" fill="#ff8fa3" opacity=".3"/>
   <path d="M98 104 q4 6 0 9" stroke="${darken(skin, .75)}" stroke-width="3" fill="none" stroke-linecap="round"/>
-  ${details}${beard}${mouth}${eyes}${brows}${front}${hl}${ear}${glasses}${extra}${hat}</g></svg>`;
+  ${lite ? '' : details}${beard}${mouth}${eyes}${brows}${front}${lite ? '' : hl}${lite ? '' : ear}${glasses}${lite && !['headphones', 'medal'].includes(pick('extra')) ? '' : extra}${hat}</g></svg>`;
+  return lite ? out.replace(/stroke-width="4"/g, 'stroke-width="6"').replace(/stroke-width="3\.5"/g, 'stroke-width="5"') : out;
 }

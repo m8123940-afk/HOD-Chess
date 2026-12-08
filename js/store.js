@@ -34,7 +34,7 @@ const defaults = () => ({
 let S = load();
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 5) return { ...defaults(), ...s, settings: { ...defaults().settings, ...s.settings }, stats: { ...defaults().stats, ...s.stats }, owned: { ...defaults().owned, ...(s.owned || {}) }, frozen: s.frozen || {} }; } catch {} return defaults(); }
 export const state = () => S;
-export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} listeners.forEach(f => f(S)); }
+export function save(touch = true) { if (touch) S.upd = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} listeners.forEach(f => f(S)); }
 const listeners = new Set();
 // Заморозка серии: если вчера пропущен, а позавчера занимались — тратим заморозку
 export function applyFreeze() {

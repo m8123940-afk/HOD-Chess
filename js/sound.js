@@ -39,3 +39,12 @@ export const sfx = {
   unlock() { if (enabled) [880, 1109, 1319].forEach((f, i) => tone(f, i * .07, .2, { type: 'sine', vol: .2 })); },
 };
 export const unlockAudio = () => ac();
+// Разблокировка звука на iPhone/Android: при первом касании запускаем аудио и голос (браузеры требуют жест пользователя)
+let unlocked = false;
+function unlockAll() {
+  if (unlocked) return; unlocked = true;
+  try { const c = ac(); if (c) { const b = c.createBuffer(1, 1, 22050); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); c.resume && c.resume(); } } catch {}
+  try { if ('speechSynthesis' in window && !(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech)) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch {}
+}
+['pointerdown', 'touchend', 'keydown'].forEach(ev => window.addEventListener(ev, unlockAll, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { try { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume(); } catch {} });

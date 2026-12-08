@@ -2,14 +2,24 @@
 // mood: happy | wave | think | sad | cheer | wow | sleep | proud | love | teach | cool
 // Наряд Хопа (покупается в магазине) хранится в localStorage, чтобы не тянуть store сюда
 export const HOP_OUTFITS = [['none', 'Без наряда', 0], ['scarf', 'Шарф', 60], ['bowtie', 'Бабочка', 60], ['cap', 'Кепка', 90], ['glasses', 'Очки', 90], ['wizard', 'Шляпа волшебника', 160], ['crown', 'Корона', 250]];
+// Цвета тренера (Хопа): выбираются в Профиле
+export const HOP_COLORS = [
+  ['green', 'Зелёный', { body: '#58cc02', bodyDark: '#46a302', belly: '#d7ffb8', mane: '#2b7a0b', base: '#1f5f08', baseTop: '#2f8a0c' }],
+  ['blue', 'Синий', { body: '#1cb0f6', bodyDark: '#1899d6', belly: '#ddf4ff', mane: '#0b5f8a', base: '#084a6b', baseTop: '#0d6c9c' }],
+  ['purple', 'Фиолетовый', { body: '#ce82ff', bodyDark: '#a568cc', belly: '#f4e3ff', mane: '#6b2f99', base: '#4b1f6e', baseTop: '#6a2f98' }],
+  ['orange', 'Оранжевый', { body: '#ff9600', bodyDark: '#e08600', belly: '#ffe8c2', mane: '#a35200', base: '#7a3d00', baseTop: '#a35a00' }],
+  ['pink', 'Розовый', { body: '#ff86d0', bodyDark: '#e06cb4', belly: '#ffe3f4', mane: '#a3337a', base: '#7a245b', baseTop: '#a3337a' }],
+  ['red', 'Красный', { body: '#ff4b4b', bodyDark: '#e03b3b', belly: '#ffdfe0', mane: '#9c1c1c', base: '#701010', baseTop: '#9c1c1c' }],
+  ['black', 'Чёрный', { body: '#4b4b4b', bodyDark: '#333', belly: '#d9d9d9', mane: '#111', base: '#111', baseTop: '#2a2a2a' }],
+  ['gold', 'Золотой', { body: '#ffc800', bodyDark: '#e5a500', belly: '#fff4c2', mane: '#a87400', base: '#7a5400', baseTop: '#a87400' }],
+];
+export function hopColor() { try { return localStorage.getItem('hod_hop_color') || 'green'; } catch { return 'green'; } }
+export function setHopColor(k) { try { localStorage.setItem('hod_hop_color', k); } catch {} }
 export function hopOutfit() { try { return localStorage.getItem('hod_hop_outfit') || 'none'; } catch { return 'none'; } }
 export function setHopOutfit(k) { try { localStorage.setItem('hod_hop_outfit', k); } catch {} }
 export function mascotSVG(mood = 'happy', { size = 160, cls = '', outfit } = {}) {
   outfit = outfit || hopOutfit();
-  const C = {
-    body: '#58cc02', bodyDark: '#46a302', belly: '#d7ffb8', mane: '#2b7a0b',
-    base: '#1f5f08', baseTop: '#2f8a0c', eye: '#fff', pupil: '#1d2b12', blush: '#ff7fa3'
-  };
+  const C = { ...(HOP_COLORS.find(x => x[0] === hopColor()) || HOP_COLORS[0])[2], eye: '#fff', pupil: '#1d2b12', blush: '#ff7fa3' };
   const eyes = {
     happy: eyeOpen(0, 0), wave: eyeOpen(0, 0), think: eyeOpen(-5, -6), wow: eyeOpen(0, 0, 1.15),
     cheer: eyeArc(), sad: eyeOpen(-2, 5), sleep: eyeClosed(), proud: eyeArc(), love: eyeHearts(), teach: eyeOpen(2, 0), cool: eyeOpen(0, 0)
