@@ -12,7 +12,7 @@ for (const l of ALL) l.steps.forEach((s, i) => {
     if (s.t === 'yesno') { const a = s.ask ? answerAsk(s.fen, s.ask) : s.a; if (typeof a !== 'boolean') err(l.id, i, 'no answer'); console.log('  yesno', l.id, i, s.q, '=>', a ? 'Да' : 'Нет'); }
     if (s.t === 'move') { const sol = s.accept && s.accept.length ? s.accept.find(x => uciMove(game(s.fen), x)) : findSolution(s.fen, s); if (!sol) err(l.id, i, 'no solution ' + s.q); else { const g = game(s.fen); const all = g.moves({ verbose: true }).filter(mm => checkGoal(s.fen, mm.from + mm.to + (mm.promotion || ''), s)).map(mm => mm.san); console.log('  move', l.id, i, s.q, '=>', all.join(',')); if (s.accept) s.accept.forEach(x => { if (!uciMove(game(s.fen), x)) err(l.id, i, 'illegal accept ' + x); }); } }
     if (s.t === 'stars') { const from = Object.keys(s.pos).find(k => s.pos[k][0] === 'w'); const goals = s.eat ? Object.keys(s.pos).filter(k => s.pos[k][0] === 'b') : s.stars; const p = starsPar(s.pos, from, goals); if (p > 20) err(l.id, i, 'stars unreachable'); else console.log('  stars', l.id, i, 'par', p); }
-    if (s.t === 'line' && !PUZZLE_BY_ID[s.pid]) err(l.id, i, 'no puzzle');
+    if (s.t === 'line' && !s.pool && !PUZZLE_BY_ID[s.pid]) err(l.id, i, 'no puzzle');
     if (s.t === 'opening') { const g = game('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'); s.moves.forEach(x => { if (!uciMove(g, x)) err(l.id, i, 'bad opening move ' + x); }); }
     if (s.t === 'play') { const g = game(s.fen); if (g.isGameOver()) err(l.id, i, 'play over'); }
     if (s.t === 'choice' && (s.a < 0 || s.a >= s.opts.length)) err(l.id, i, 'choice idx');

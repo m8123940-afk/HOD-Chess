@@ -6,6 +6,8 @@ import { sfx } from './sound.js';
 import { el, $, confetti, sleep, haptic, confirmBox } from './ui.js';
 import { game, uciMove, legalDests, answerAsk, checkGoal, findSolution, pieceDests, starsPar } from './rules.js';
 import { PUZZLE_BY_ID } from './puzzles.js';
+import { pickPuzzle, randomVariant, markSeen } from './variants.js';
+import { noteSession } from './achievements.js';
 import { bestMove, analyse } from './engine.js';
 import * as store from './store.js';
 import { pickLine } from './hop.js';
@@ -66,10 +68,10 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
       if (res === 'ok') cnt.ok++; else if (res === 'uns') cnt.uns++; else cnt.err++;
       if (!item.retry) cnt.left--;
       bump(res === 'ok' ? 'ok' : res === 'uns' ? 'uns' : 'err');
-      const rid = st.pid ? 'p:' + st.pid : (lessonId ? `s:${lessonId}#${item.i}` : null);
-      if (rid && (mode !== 'lesson' || res !== 'ok' || st.pid)) store.reviewResult(rid, res === 'ok');
-      if (st.pid) { const p = PUZZLE_BY_ID[st.pid]; if (p) store.puzzleElo(p.r, res === 'ok'); s.stats.puzzles++; if (res === 'ok') s.stats.correct++; }
-      if (res === 'err' && !item.retry && mode !== 'review') queue.push({ st, i: item.i, retry: true });
+      const pid0 = st.pid || (item.pz && item.pz.id); const rid = pid0 ? 'p:' + pid0 : (lessonId ? `s:${lessonId}#${item.i}` : null);
+      if (rid && (mode !== 'lesson' || res !== 'ok' || pid0)) store.reviewResult(rid, res === 'ok');
+      if (st.pid || item.pz) { const p = item.pz || PUZZLE_BY_ID[st.pid]; if (p) store.puzzleElo(p.r, res === 'ok'); s.stats.puzzles++; if (res === 'ok') s.stats.correct++; }
+      if (res === 'err' && !item.retry && mode !== 'review') queue.push({ st: item.pz && st.pool ? { t: 'line', pid: item.pz.id } : st, i: item.i, retry: true });
     }
     doneCount++; updBar();
     const go = () => next();
@@ -218,7 +220,12 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
   }
   // Задача из банка: поддерживает мат в 1, мат в 2 и выигрыш материала
   function line(item) {
-    const p = PUZZLE_BY_ID[item.st.pid] || (s.myPuzzles || []).find(x => x.id === item.st.pid); if (!p) return finishStep(item, 'ok');
+    if (!item.pz) {
+      const base = item.st.pool ? pickPuzzle(item.st.pool) : (PUZZLE_BY_ID[item.st.pid] || (s.myPuzzles || []).find(x => x.id === item.st.pid));
+      if (base && !item.st.pool) markSeen(base.id);
+      item.pz = base && base.theme !== 'mine' ? randomVariant(base) : base;
+    } else if (item.pz.theme !== 'mine') item.pz = randomVariant(PUZZLE_BY_ID[item.pz.id] || item.pz);
+    const p = item.pz; if (!p) return finishStep(item, 'ok');
     const side = p.fen.split(' ')[1];
     prompt(`${p.chk ? '<span style="color:var(--red)">Тебе шах!</span> ' + (p.theme.startsWith('mate') ? THEME_TEXT[p.theme] : 'Найди лучший ответ') : (THEME_TEXT[p.theme] || 'Найди лучший ход')} <span class="muted">· ход ${side === 'w' ? 'белых' : 'чёрных'}</span>`);
     const g = playable(p.fen, side); inner.appendChild(g.wrap);
@@ -323,7 +330,7 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
     const perfect = cnt.err === 0 && cnt.uns === 0;
     const xp = (mode === 'placement' ? 0 : 10 + (perfect ? 5 : 0) + Math.min(10, Math.floor(cnt.ok / 2))) * (store.boostOn() ? 2 : 1);
     const gems = mode === 'placement' ? 0 : 3 + (perfect ? 5 : 0);
-    if (mode !== 'placement') { store.addXP(store.boostOn() ? xp / 2 : xp); s.stats.lessons++; if (perfect) s.stats.perfect++; s.gems += gems; }
+    if (mode !== 'placement') { store.addXP(store.boostOn() ? xp / 2 : xp); s.stats.lessons++; noteSession(); if (perfect) s.stats.perfect++; s.gems += gems; }
     if (lessonId) { const d = s.done[lessonId] || { best: 0, times: 0 }; d.best = Math.max(d.best, acc / 100); d.times++; s.done[lessonId] = d; }
     store.save();
     const passed = mode !== 'placement' || acc >= 75;

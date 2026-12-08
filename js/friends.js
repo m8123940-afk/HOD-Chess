@@ -53,14 +53,14 @@ export function renderFriends(v, { go } = {}) {
   const s = S(); const fr = s.friends || []; const games = (s.cgames || []).slice(0, 20);
   const p = el(`<div class="page">
     <div class="row" style="justify-content:space-between"><h2>Друзья</h2></div>
-    <div class="card row" style="gap:14px">${avatarSVG(s.avatar, 64)}<div style="flex:1"><b>${s.name || 'Шахматист'}</b><div class="muted" style="font-size:14px">Пригласи друга — и играйте партии по ссылке в любом мессенджере.</div></div></div>
+    <div class="card row" style="gap:14px">${avatarSVG(s.avatar, 64)}<div style="flex:1"><b>${s.name || 'Шахматист'}</b><div class="muted" style="font-size:14px">Пригласи друга — и играйте онлайн в реальном времени или по переписке.</div></div></div>
     <div class="row"><button class="btn blue" style="flex:1" data-a="invite">${icon('profile', 22)} Пригласить</button><button class="btn ghost" style="flex:1" data-a="add">Добавить по коду</button></div>
     <div class="row"><button class="btn ghost" style="flex:1" data-a="myqr">▦ Мой QR-код</button><button class="btn ghost" style="flex:1" data-a="scan">📷 Сканировать QR</button></div>
     ${leagueHTML()}
     <button class="tile big" style="--c:var(--purple);--cd:var(--purple-d)" data-a="local"><div class="ti">${icon('play', 34)}</div><div><b>Вдвоём на одном устройстве</b><br><span>Передавайте телефон или играйте за ноутбуком</span></div></button>
     ${games.length ? `<div class="cap">Партии с друзьями</div><div class="card" style="padding:4px 16px">${games.map(g => { const ch = game('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'); g.moves.forEach(u => uciMove(ch, u)); const myC = g.w.i === myId() ? 'w' : 'b'; const opp = myC === 'w' ? g.b : g.w; const st = g.result ? 'Партия окончена' : !opp || !opp.i ? 'Ждём соперника' : ch.turn() === myC ? '<b style="color:var(--green)">Твой ход</b>' : 'Ход соперника'; return `<div class="list-item" data-g="${g.id}" style="cursor:pointer">${avatarSVG(opp && opp.a, 44)}<div style="flex:1"><b>${opp && opp.n || 'Приглашение'}</b><div class="muted" style="font-size:14px">${st} · ход ${Math.floor(g.moves.length / 2) + 1}</div></div>${icon('next')}</div>`; }).join('')}</div>` : ''}
     <div class="cap">Мои друзья (${fr.length})</div>
-    ${fr.length ? `<div class="card" style="padding:4px 16px">${fr.map(f => `<div class="list-item">${avatarSVG(f.a, 48)}<div style="flex:1"><b>${f.n}</b><div class="muted" style="font-size:13px">${f.x != null ? `${f.x} опыта · серия ${f.s || 0} · рейтинг ${f.r || '—'}` : 'друг'}</div></div><button class="btn sm" data-c="${f.i}">Вызов</button><button class="icon-btn" data-rm="${f.i}" title="Удалить">${icon('close')}</button></div>`).join('')}</div>`
+    ${fr.length ? `<div class="card" style="padding:4px 16px">${fr.map(f => `<div class="list-item">${avatarSVG(f.a, 48)}<div style="flex:1"><b>${f.n}</b><div class="muted" style="font-size:13px">${f.x != null ? `${f.x} опыта · серия ${f.s || 0} · рейтинг ${f.r || '—'}` : 'друг'}</div></div><button class="btn sm blue" data-on="${f.i}" title="Сыграть онлайн сейчас">Онлайн</button><button class="btn sm ghost" data-c="${f.i}" title="Партия по переписке">✉</button><button class="icon-btn" data-rm="${f.i}" title="Удалить">${icon('close')}</button></div>`).join('')}</div>`
       : `<div class="card row">${mascotSVG('wave', { size: 80 })}<p class="muted" style="margin:0">Друзей пока нет. Нажми «Пригласить» и отправь ссылку — когда друг откроет её, ты появишься у него в друзьях. Пусть он пришлёт свою ссылку тебе.</p></div>`}
     <p class="muted" style="font-size:13px">Как это работает: сделай ход → ХОД создаст ссылку → отправь её в Telegram/WhatsApp. Друг открывает ссылку, отвечает и присылает свою. Прогресс друзей обновляется, когда они присылают новую ссылку.</p>
   </div>`);
@@ -75,6 +75,7 @@ export function renderFriends(v, { go } = {}) {
   });
   p.querySelectorAll('[data-g]').forEach(x => x.onclick = () => openCorr(v, (S().cgames || []).find(g => g.id === x.dataset.g), go));
   p.querySelectorAll('[data-rm]').forEach(x => x.onclick = async () => { if (await confirmBox('Удалить друга?', 'Удалить')) { s.friends = fr.filter(f => f.i !== x.dataset.rm); store.save(); v.innerHTML = ''; renderFriends(v, { go }); } });
+  p.querySelectorAll('[data-on]').forEach(x => x.onclick = () => { sfx.tap(); const f = fr.find(y => y.i === x.dataset.on); import('./online.js').then(m => m.challengeFriend(f, S().lastTc || '5+0')); });
   p.querySelectorAll('[data-c]').forEach(x => x.onclick = () => {
     const f = fr.find(y => y.i === x.dataset.c); const white = Math.random() < .5;
     const g = { id: Math.random().toString(36).slice(2, 10), w: white ? me() : { i: f.i, n: f.n, a: f.a }, b: white ? { i: f.i, n: f.n, a: f.a } : me(), moves: [], result: null, upd: Date.now() };

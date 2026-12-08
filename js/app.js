@@ -1,6 +1,6 @@
 import { COURSE, COLORS, flatNodes } from './course.js';
 import { PUZZLES, PUZZLE_BY_ID } from './puzzles.js';
-import { mascotSVG } from './mascot.js';
+import { mascotSVG, HOP_OUTFITS, hopOutfit, setHopOutfit } from './mascot.js';
 import { icon, LOGO } from './icons.js';
 import { sfx, setSound, unlockAudio } from './sound.js';
 import { el, $, $$, toast, modal, confirmBox, confetti, sleep } from './ui.js';
@@ -10,6 +10,8 @@ import { runOnboarding } from './onboarding.js';
 import * as store from './store.js';
 import { avatarSVG, AV_OPTS, AV_DEFAULT, AV_LOCKED } from './avatar.js';
 import { renderFriends, handleHash, openCorr } from './friends.js';
+import { renderOnline, autoConnect, onlineRating } from './online.js';
+import { checkAchievements, achievementsHTML } from './achievements.js';
 import { openAnalysis } from './analysis.js';
 import { openChat, pickLine, greeting } from './hop.js';
 import { BOARD_PREFS } from './board.js';
@@ -126,7 +128,7 @@ export const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m 
 export function go(t) {
   tab = t; const v = $('#view'); v.scrollTop = 0; v.innerHTML = '';
   $('.to-current')?.remove();
-  ({ home: renderHome, practice: renderPractice, play: () => renderPlay(v, { onRated: () => renderChrome() }), friends: () => renderFriends(v, { go }), shop: renderShop, profile: renderProfile }[t] || renderHome)(v);
+  ({ home: renderHome, practice: renderPractice, play: () => renderPlay(v, { onRated: () => renderChrome(), go }), online: () => renderOnline(v, { go }), friends: () => renderFriends(v, { go }), shop: renderShop, profile: renderProfile }[t] || renderHome)(v);
   renderChrome();
 }
 
@@ -258,12 +260,11 @@ function practiceSteps(kind) {
   if (kind === 'review') {
     const due = store.dueReviews();
     const steps = due.map(id => id.startsWith('p:') ? (PUZZLE_BY_ID[id.slice(2)] || (S().myPuzzles || []).some(x => x.id === id.slice(2)) ? { t: 'line', pid: id.slice(2) } : null) : stepByRef(id.slice(2))).filter(Boolean);
-    const fill = near(PUZZLES, 10 - Math.min(10, steps.length)).map(p => ({ t: 'line', pid: p.id }));
+    const fill = Array.from({ length: 10 - Math.min(10, steps.length) }, () => ({ t: 'line', pool: { lo: R - 250, hi: R + 250 } }));
     return shuffle(steps).slice(0, 10).concat(fill).slice(0, 10);
   }
   const map = { mate1: ['mate1'], mate2: ['mate2'], tactics: ['hanging', 'capture', 'fork', 'check', 'tactic'], mix: null };
-  const pool = map[kind] ? PUZZLES.filter(p => map[kind].includes(p.theme)) : PUZZLES;
-  return near(pool, 10).map(p => ({ t: 'line', pid: p.id }));
+  return Array.from({ length: 10 }, () => ({ t: 'line', pool: { th: map[kind] || null, lo: R - 250, hi: R + 250 } }));
 }
 function stepByRef(ref) {
   const [lid, i] = ref.split('#'); const n = NODES.find(x => x.id === lid && x.lesson); return n ? n.lesson.steps[+i] : null;
@@ -326,7 +327,10 @@ function renderProfile(v) {
       <div class="stat-box">${icon('play', 28)}<div><b>${s.rating}</b><span>рейтинг в партиях</span></div></div>
       <div class="stat-box">${icon('starGold', 28)}<div><b>${lessonsDone}</b><span>уроков пройдено</span></div></div>
       <div class="stat-box">${icon('snow', 28)}<div><b>${s.freeze}</b><span>заморозок серии</span></div></div>
+      <div class="stat-box">⚡<div><b>${onlineRating()}</b><span>рейтинг онлайн</span></div></div>
     </div>
+    <div class="cap">Достижения</div>
+    ${achievementsHTML()}
     <div class="cap">Медали</div>
     <div class="medals">${MEDALS.map(m => `<div class="medal ${m.ok(s) ? '' : 'locked'}"><div class="mi" style="--c:${m.c}">${icon('medal', 40).replace('currentColor', m.c)}</div>${m.t}</div>`).join('')}</div>
     <div class="cap">Мои партии</div>
@@ -381,7 +385,7 @@ function renderProfile(v) {
   });
 }
 // ---------- конструктор аватара ----------
-const AV_TABS = [['skin', 'Лицо'], ['hair', 'Причёска'], ['hairColor', 'Цвет волос'], ['eyes', 'Глаза'], ['brows', 'Брови'], ['mouth', 'Рот'], ['glasses', 'Очки'], ['beard', 'Борода'], ['hat', 'Головной убор'], ['shirt', 'Одежда'], ['shirtColor', 'Цвет одежды'], ['bg', 'Фон']];
+const AV_TABS = [['skin', 'Кожа'], ['face', 'Форма лица'], ['hair', 'Причёска'], ['hairColor', 'Цвет волос'], ['eyes', 'Глаза'], ['eyeColor', 'Цвет глаз'], ['brows', 'Брови'], ['mouth', 'Рот'], ['details', 'Детали'], ['beard', 'Борода'], ['glasses', 'Очки'], ['earrings', 'Серьги'], ['hat', 'Головной убор'], ['shirt', 'Одежда'], ['shirtColor', 'Цвет одежды'], ['extra', 'Аксессуары'], ['bg', 'Фон']];
 function openAvatarEditor(onSave) {
   const s = S(); let cur = { ...AV_DEFAULT, ...(s.avatar || {}) }; let tabK = 'skin';
   const m = modal(`<h2>Твой аватар</h2><div class="av-preview" data-pv></div><div class="av-tabs" data-tabs></div><div class="av-grid" data-grid></div><div class="row"><button class="btn gray" style="flex:1" data-rnd>🎲 Случайно</button><button class="btn" style="flex:1" data-ok>Сохранить</button></div>`);
@@ -402,6 +406,8 @@ function openAvatarEditor(onSave) {
   draw();
 }
 // ---------- магазин ----------
+// Нажатие на Хопа на пути — он реагирует фразой и подпрыгивает
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('.path-art'); if (!a) return; sfx.tap(); a.classList.remove('hop-jump'); void a.offsetWidth; a.classList.add('hop-jump'); const t = Math.random() < .5 ? pickLine('idle') : pickLine('tips'); toast('🐴 ' + t); try { speak(t); } catch {} });
 function renderShop(v) {
   const s = S();
   const item = (ic, title, desc, price, key, disabled) => `<div class="shop-item"><div class="si">${ic}</div><div style="flex:1"><b>${title}</b><div class="muted" style="font-size:14px">${desc}</div></div><button class="btn sm ${disabled ? 'gray' : 'blue'}" data-buy="${key}" ${disabled ? 'disabled' : ''}>${disabled || `💎 ${price}`}</button></div>`;
@@ -417,12 +423,23 @@ function renderShop(v) {
     </div>
     <div class="cap">Темы доски</div>
     <div class="card" style="padding:0 18px">${BOARDS.map(([k, t, l, d, pr]) => item(sw(l, d), t, 'Цвета клеток для уроков и игры', pr, 'board:' + k, s.owned.board.includes(k) ? (s.settings.board === k ? 'Выбрана' : 'Куплено') : '')).join('')}</div>
+    <div class="cap">Наряды для Хопа</div>
+    <div class="hop-wardrobe">${HOP_OUTFITS.map(([k, t, pr]) => { const own = k === 'none' || (s.owned.hop || []).includes(k), on = hopOutfit() === k; return `<button class="hw ${on ? 'on' : ''}" data-hop="${k}">${mascotSVG('happy', { size: 78, outfit: k })}<b>${t}</b><span>${on ? 'Надето' : own ? 'Надеть' : '💎 ' + pr}</span></button>`; }).join('')}</div>
     <div class="cap">Для аватара</div>
     <p class="muted" style="margin:0">Корона, повязка, солнечные очки и яркие цвета волос — в конструкторе аватара (значок 💎).</p>
     <button class="btn ghost wide" data-av>Открыть конструктор аватара</button>
   </div>`);
   v.appendChild(p);
   $('[data-av]', p).onclick = () => openAvatarEditor(() => go('shop'));
+  p.querySelectorAll('[data-hop]').forEach(b => b.onclick = async () => {
+    const k = b.dataset.hop, pr = HOP_OUTFITS.find(x => x[0] === k)[2]; s.owned.hop = s.owned.hop || [];
+    if (k !== 'none' && !s.owned.hop.includes(k)) {
+      if (s.gems < pr) { sfx.wrong(); toast(`Не хватает ${pr - s.gems} 💎`); return; }
+      if (!(await confirmBox(`Купить наряд для Хопа за ${pr} 💎?`, 'Купить'))) return;
+      s.gems -= pr; s.owned.hop.push(k); confetti(40); sfx.unlock();
+    } else sfx.tap();
+    setHopOutfit(k); store.save(); go('shop');
+  });
   p.querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => {
     const k = b.dataset.buy; const price = k === 'freeze' ? 200 : k === 'boost' ? 100 : BOARDS.find(x => 'board:' + x[0] === k)[4];
     if (s.gems < price) { sfx.wrong(); toast(`Не хватает ${price - s.gems} 💎`); return; }
@@ -479,7 +496,9 @@ async function boot() {
   if (!store.activeAccount()) { go('home'); showWelcome({ onStart: () => runOnboarding({ onDone: () => showRegister({ onDone: () => location.reload() }) }) }); }
   else if (!S().onboarded) runOnboarding({ onDone: () => { go('home'); routeHash(); } }); else { go('home'); routeHash(); }
   window.addEventListener('hashchange', routeHash);
-  store.subscribe(() => { if (document.querySelector('.lesson,.onb')) return; renderChrome(); });
+  setTimeout(() => { if (store.activeAccount()) autoConnect(); }, 2500);
+  store.subscribe(() => { checkAchievements(); if (document.querySelector('.lesson,.onb')) return; renderChrome(); });
+  checkAchievements();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 boot();

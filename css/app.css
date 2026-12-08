@@ -385,3 +385,65 @@ html.board-coral{--sq-l:#f6e2cf;--sq-d:#d07f6b}
 .bottomnav button .ni svg{width:28px;height:28px}
 .mobile-quests{display:block}@media (min-width:1100px){.mobile-quests{display:none}}
 .sel{font:inherit;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--text)}
+
+.an-elo{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:76px;padding:6px 8px;border-radius:14px;background:var(--c);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.18);animation:pop .4s}
+.an-elo span{font-size:24px;font-weight:900;line-height:1}
+.an-elo small{font-size:10px;font-weight:800;opacity:.92;text-transform:uppercase;letter-spacing:.3px;margin-top:2px}
+.an-elo.none{background:var(--line,#e5e5e5);color:var(--text3);font-size:22px;font-weight:900}
+
+/* Хоп оживает: дыхание, моргание, жесты */
+.mascot .m-body{transform-origin:100px 200px;animation:hopBreath 3.2s ease-in-out infinite}
+.mascot .m-eye{transform-box:fill-box;transform-origin:center;animation:hopBlink 5s infinite}
+.mascot .m-eye:nth-of-type(2){animation-delay:.04s}
+.mascot .m-arm-wave{transform-origin:52px 150px;animation:hopWave 1.2s ease-in-out infinite}
+.mascot .m-arm-l,.mascot .m-trophy{transform-origin:54px 146px;animation:hopCheer .9s ease-in-out infinite}
+.mascot .m-hearts{animation:hopHearts 2.4s ease-in-out infinite}
+.mascot .m-pointer{transform-box:fill-box;transform-origin:bottom;animation:hopPoint 1.6s ease-in-out infinite}
+.mascot .m-tear{animation:hopTear 1.8s ease-in infinite}
+.mascot .m-z{animation:hopZ 2.4s ease-in-out infinite}
+.mascot .m-q{animation:hopZ 2s ease-in-out infinite}
+.mascot-hop{cursor:pointer}
+.mascot-hop:active{transform:scale(.94)}
+@keyframes hopBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,.985)}}
+@keyframes hopBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes hopWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-18deg)}}
+@keyframes hopCheer{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg) translateY(-3px)}}
+@keyframes hopHearts{0%{transform:translateY(6px);opacity:.3}50%{opacity:1}100%{transform:translateY(-10px);opacity:.3}}
+@keyframes hopPoint{0%,100%{transform:rotate(0)}50%{transform:rotate(-10deg)}}
+@keyframes hopTear{0%{transform:translateY(0);opacity:1}100%{transform:translateY(14px);opacity:0}}
+@keyframes hopZ{0%,100%{transform:translateY(0);opacity:.6}50%{transform:translateY(-6px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.mascot *{animation:none!important}}
+
+.hop-wardrobe{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.hop-wardrobe .hw{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;border:2px solid var(--line);border-radius:16px;background:var(--bg);font-size:14px}
+.hop-wardrobe .hw span{color:var(--blue);font-weight:900;font-size:13px}
+.hop-wardrobe .hw.on{border-color:var(--green);box-shadow:0 0 0 2px var(--green)}
+.path-art{cursor:pointer;pointer-events:auto}
+.hop-jump{animation:hopJump .5s cubic-bezier(.3,1.6,.5,1)!important}
+@keyframes hopJump{0%{transform:translateY(0)}40%{transform:translateY(-22px) rotate(-6deg)}100%{transform:translateY(0)}}
+
+/* Онлайн */
+.online-st{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--text2);font-size:15px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ffc800;vertical-align:middle}
+.dot.on{background:var(--green)}.dot.bad{background:var(--red)}
+.tcs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tc{display:flex;flex-direction:column;align-items:center;padding:10px 4px;border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--bg)}
+.tc b{font-size:18px}.tc span{font-size:12px;color:var(--text3);font-weight:800}
+.tc.sel{border-color:var(--blue);background:var(--blue-l);color:var(--blue)}
+.clock{font:900 22px/1 Nunito,system-ui,sans-serif;padding:8px 12px;border-radius:10px;background:var(--bg2);color:var(--text2);min-width:78px;text-align:center;font-variant-numeric:tabular-nums}
+.clock.on{background:var(--text);color:var(--bg)}
+.clock.on.low{background:var(--red);color:#fff;animation:pulse 1s infinite}
+.quick-chat{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px}
+.quick-chat button{padding:6px 10px;border-radius:999px;border:2px solid var(--line);font-size:13px;font-weight:800;background:var(--bg)}
+.room-code{display:inline-block;letter-spacing:6px;color:var(--blue);font-size:34px}
+.code-in{font:900 30px Nunito,sans-serif;letter-spacing:10px;text-align:center;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);color:var(--text)}
+@keyframes pulse{50%{opacity:.7}}
+/* партия: если места мало (ноутбук с боковыми панелями) — колонки переносятся */
+@media (min-width:700px){.play-layout{flex-wrap:wrap;justify-content:center}.play-layout .board-col{min-width:min(100%,400px)}.play-layout .side{flex:1 1 260px;max-width:420px}}
+
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.ach{display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:16px;padding:10px 12px}
+.ach-ic{position:relative;width:58px;height:58px;flex-shrink:0;display:grid;place-items:center;font-size:30px;border-radius:14px;background:linear-gradient(135deg,#ffc80033,#ff960033)}
+.ach-ic span{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;background:var(--orange,#ff9600);color:#fff;border-radius:8px;padding:1px 6px;white-space:nowrap}
+.ach.locked .ach-ic{filter:grayscale(1);opacity:.55}.ach.locked .ach-ic span{background:var(--text3)}
+.ach-b{flex:1;min-width:0}.ach-b .muted{font-size:13px;margin:2px 0 6px}

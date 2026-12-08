@@ -118,12 +118,25 @@ export function openAnalysis({ moves, me = 'w', title = 'Анализ парти
     const side = (s) => results.filter((_, i) => (i % 2 === 0) === (s === 'w'));
     const accOf = (s) => { const r = side(s); return r.length ? Math.round(r.reduce((a, x) => a + x.acc, 0) / r.length) : 100; };
     const count = (s, c) => side(s).filter(x => x.cls === c).length;
-    const row = (s, name) => `<div class="an-acc"><b>${name}</b><span class="big">${accOf(s)}%</span><span class="muted">точность</span>
+    // Оценка силы игры в этой партии (как «рейтинг партии» на Chess.com): по точности, зевкам и длине
+    const perf = (s) => {
+      const a = accOf(s), r = side(s); if (r.length < 6) return null;
+      const T = [[0, 100], [30, 250], [50, 500], [60, 800], [70, 1100], [80, 1500], [85, 1750], [90, 2050], [94, 2400], [97, 2750], [100, 3000]];
+      let e = 100; for (let k = 1; k < T.length; k++) if (a <= T[k][0]) { const [x0, y0] = T[k - 1], [x1, y1] = T[k]; e = y0 + (y1 - y0) * (a - x0) / (x1 - x0); break; }
+      e -= Math.min(300, count(s, 'blunder') * 70 + count(s, 'mistake') * 25);
+      if (r.length < 15) e = e * .85 + 150;
+      return Math.max(100, Math.round(e / 25) * 25);
+    };
+    const badge = (s) => { const e = perf(s); if (!e) return '<div class="an-elo none" title="Слишком короткая партия">—</div>';
+      const c = e >= 2000 ? '#ce82ff' : e >= 1600 ? '#1cb0f6' : e >= 1200 ? '#58cc02' : e >= 800 ? '#ffc800' : '#ff9600';
+      return `<div class="an-elo" style="--c:${c}"><span>${e}</span><small>рейтинг партии</small></div>`; };
+    const row = (s, name) => `<div class="an-acc">${badge(s)}<b>${name}</b><span class="big">${accOf(s)}%</span><span class="muted">точность</span>
       <span style="color:${CLS.inacc.c}">?! ${count(s, 'inacc')}</span><span style="color:${CLS.mistake.c}">? ${count(s, 'mistake')}</span><span style="color:${CLS.blunder.c}">?? ${count(s, 'blunder')}</span></div>`;
     $('[data-sum]', root).innerHTML = `<div class="an-sum">${row('w', white)}${row('b', black)}</div>`;
     movesList();
     const myAcc = accOf(me), myBl = count(me, 'blunder');
-    say(myAcc >= 85 ? 'cheer' : myBl ? 'think' : 'happy', `Готово! Твоя точность — <b>${myAcc}%</b>. ${myBl ? `Зевков: ${myBl}. Найди их на графике (красные точки) и посмотри, как было лучше.` : 'Без зевков — отлично!'} ${pickLine('anEnd')}`);
+    const myPerf = perf(me);
+    say(myAcc >= 85 ? 'cheer' : myBl ? 'think' : 'happy', `Готово! Твоя точность — <b>${myAcc}%</b>${myPerf ? `, в этой партии ты играл примерно на <b>${myPerf}</b>` : ''}. ${myBl ? `Зевков: ${myBl}. Найди их на графике (красные точки) и посмотри, как было лучше.` : 'Без зевков — отлично!'} ${pickLine('anEnd')}`);
     const firstBad = results.findIndex((r, i) => (i % 2 === 0) === (me === 'w') && (r.cls === 'blunder' || r.cls === 'mistake'));
     if (firstBad >= 0) { await sleep(1800); if (alive) show(firstBad + 1); } else show(cur);
   })();

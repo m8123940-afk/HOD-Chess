@@ -20,11 +20,12 @@ const LEVELS = [
 ];
 let cfg = { level: 1, color: 'w' };
 
-export function renderPlay(v, { onRated } = {}) {
+export function renderPlay(v, { onRated, go } = {}) {
   const s = store.state();
   if (!cfg._init) { cfg = { level: Math.max(0, LEVELS.findIndex(l => l.elo >= s.rating) - 1), color: 'w', _init: true }; }
   const p = el(`<div class="page">
     <div class="row">${mascotSVG('cheer', { size: 110 })}<div><h2>Сыграй с Хопом</h2><p class="muted" style="margin:6px 0 0">Выбери силу бота и цвет фигур. Партии влияют на твой рейтинг.</p></div></div>
+    <button class="tile big" style="--c:var(--blue);--cd:var(--blue-d)" data-online><div class="ti">⚡</div><div><b>Онлайн с людьми</b><br><span>Соперник в реальном времени · рейтинг ${s.onlineRating || Math.max(400, s.rating)}</span></div></button>
     <div class="cap">Сила бота</div>
     <div class="levels" style="grid-template-columns:repeat(5,1fr)">${LEVELS.map((l, i) => `<button class="lvl ${i === cfg.level ? 'sel' : ''}" data-l="${i}">${l.n}<div class="muted" style="font-size:11px">~${l.elo}</div></button>`).join('')}</div>
     <div class="cap">Цвет</div>
@@ -38,6 +39,7 @@ export function renderPlay(v, { onRated } = {}) {
   v.appendChild(p);
   p.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { sfx.tap(); cfg.level = +b.dataset.l; p.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('sel', x === b)); });
   p.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { sfx.tap(); cfg.color = b.dataset.c; p.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('sel', x === b)); });
+  $('[data-online]', p).onclick = () => { sfx.tap(); go && go('online'); };
   $('[data-start]', p).onclick = () => { unlockAudio(); v.innerHTML = ''; startGame(v, onRated); };
 }
 

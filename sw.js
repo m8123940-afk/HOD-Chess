@@ -1,5 +1,5 @@
 // Офлайн-кэш: сначала сеть для HTML/JS (чтобы обновления приходили сразу), затем кэш
-const CACHE = 'hod-5-2-1';
+const CACHE = 'hod-5-3-0';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

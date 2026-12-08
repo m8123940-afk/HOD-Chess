@@ -200,9 +200,12 @@ const M2 = {
   ] };
 // ---------- Модуль 3: тактика (задачи из банка) ----------
 function puzzleLessons(prefix, list, per, title) {
-  const out = []; for (let i = 0; i * per < list.length && out.length < 6; i++) {
+  // Каждый урок — полоса рейтинга; конкретные задачи выбираются случайно при каждом запуске
+  const out = []; const th = [...new Set(list.map(p => p.theme))];
+  for (let i = 0; i * per < list.length && out.length < 6; i++) {
     const chunk = list.slice(i * per, i * per + per); if (chunk.length < per / 2) break;
-    out.push({ id: `${prefix}-${i + 1}`, title: `${title} ${i + 1}`, steps: chunk.map(p => ({ t: 'line', pid: p.id })) });
+    const lo = chunk[0].r - 60, hi = chunk[chunk.length - 1].r + 60;
+    out.push({ id: `${prefix}-${i + 1}`, title: `${title} ${i + 1}`, steps: chunk.map(() => ({ t: 'line', pool: { th, lo, hi } })) });
   } return out;
 }
 const byTheme = (...th) => PUZZLES.filter(p => th.includes(p.theme)).sort((a, b) => a.r - b.r);
