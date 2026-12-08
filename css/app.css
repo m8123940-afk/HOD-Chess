@@ -447,3 +447,34 @@ html.board-coral{--sq-l:#f6e2cf;--sq-d:#d07f6b}
 .ach-ic span{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;background:var(--orange,#ff9600);color:#fff;border-radius:8px;padding:1px 6px;white-space:nowrap}
 .ach.locked .ach-ic{filter:grayscale(1);opacity:.55}.ach.locked .ach-ic span{background:var(--text3)}
 .ach-b{flex:1;min-width:0}.ach-b .muted{font-size:13px;margin:2px 0 6px}
+
+/* друзья в сети, лига */
+.av-on{position:relative;display:inline-flex}
+.on-dot{position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:var(--green);border:2.5px solid var(--bg)}
+.tag{font-size:11px;font-weight:900;padding:2px 7px;border-radius:8px;background:var(--bg2);color:var(--text3);vertical-align:middle}
+.tag.on{background:var(--green-l,#d7ffb8);color:var(--green-d,#58a700)}
+.me-row{background:var(--blue-l);margin:0 -16px;padding-left:16px!important;padding-right:16px!important}
+.rank{width:24px;color:var(--text3)}.rank.r1{color:#e5a500}.rank.r2{color:#9aa5b1}.rank.r3{color:#cd7f32}
+.elo-pill{font-weight:900;color:var(--blue);font-size:15px}
+.league{padding:0;overflow:hidden}
+.lg-head{display:flex;gap:14px;align-items:center;padding:14px 16px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 30%,transparent),transparent)}
+.lg-head .muted{font-size:13px}
+.lg-res{margin:10px 16px 0;padding:10px 12px;border-radius:12px;font-weight:800;font-size:14px;background:var(--bg2)}
+.lg-res.up{background:#d7ffb8;color:#3d7a00}.lg-res.down{background:#ffdfe0;color:#c62828}
+.lg-list{padding:4px 16px 8px}
+.lg-zone{font-size:12px;font-weight:900;text-align:center;padding:4px;margin:2px -16px;letter-spacing:.3px}
+.lg-zone.up{color:#58a700;background:#d7ffb855}.lg-zone.down{color:#ea2b2b;background:#ffdfe055}
+.wq-done{color:var(--green);font-weight:900;font-size:20px}
+.time-in,.txt-in{font:inherit;font-weight:800;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);color:var(--text)}
+.wq-side .card{border:0;padding:0;box-shadow:none;background:none}
+
+.why-box{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px 14px;border-radius:16px;background:#fff4e5;border:2px solid #ffc27a;color:#7a4300;animation:pop .3s}
+.why-box>div>b:first-child{display:block;margin-bottom:4px}.why-box .btn{margin-top:10px}
+[data-theme=dark] .why-box,.dark .why-box{background:#3a2a12;color:#ffd9a8;border-color:#8a5a1a}
+
+.eg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.eg{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;background:var(--bg);font-size:16px}
+.eg span{font-size:13px;color:var(--text3);font-weight:800}
+.eg-lv{color:#ffc800;font-size:15px;letter-spacing:2px}
+.eg.done{border-color:#a5ed6e;background:linear-gradient(180deg,#d7ffb833,transparent)}
+.eg i{position:absolute;top:10px;right:12px;font-style:normal;font-weight:900;color:var(--green);font-size:13px}

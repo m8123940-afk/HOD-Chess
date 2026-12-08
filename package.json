@@ -1,6 +1,6 @@
 {
   "name": "hod-chess",
-  "version": "5.0.0",
+  "version": "5.4.0",
   "private": true,
   "type": "module",
   "description": "ХОД — бесплатная шахматная школа в стиле игрового обучения",
@@ -8,12 +8,18 @@
     "start": "npx --yes http-server -p 8080 -c-1 .",
     "build:web": "node scripts/copy-web.mjs",
     "android:sync": "npm run build:web && npx cap sync android",
-    "android:open": "npx cap open android"
+    "android:open": "npx cap open android",
+    "test": "node tools/test.mjs && node tools/validate.mjs && node tools/variants_check.mjs",
+    "e2e": "python3 tools/e2e.py",
+    "build:sw": "node tools/build_sw.mjs"
   },
   "devDependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/cli": "^7.0.0",
     "@capacitor/core": "^7.0.0",
     "@capacitor-community/text-to-speech": "^6.0.0"
+  },
+  "dependencies": {
+    "@capacitor/local-notifications": "^7.0.0"
   }
 }

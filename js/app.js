@@ -12,6 +12,8 @@ import { avatarSVG, AV_OPTS, AV_DEFAULT, AV_LOCKED } from './avatar.js';
 import { renderFriends, handleHash, openCorr } from './friends.js';
 import { renderOnline, autoConnect, onlineRating } from './online.js';
 import { checkAchievements, achievementsHTML } from './achievements.js';
+import { renderEndgames, openTraps } from './endgames.js';
+import { startSocial, weeklyQuestsHTML, bindWeeklyQuests, setReminder, syncUp, syncDown, setSyncCred } from './social.js';
 import { openAnalysis } from './analysis.js';
 import { openChat, pickLine, greeting } from './hop.js';
 import { BOARD_PREFS } from './board.js';
@@ -120,6 +122,7 @@ function rightCol() {
   return `<div class="stats-row">${statsHTML()}</div>
     ${store.boostOn() ? `<div class="boost">⚡ Двойной опыт ещё ${Math.ceil((S().boostUntil - Date.now()) / 60000)} мин</div>` : ''}
     ${questsCard()}
+    <div class="side-card wq-side">${weeklyQuestsHTML()}</div>
     ${monthCard()}
     <div class="side-card"><h3>Укрепить</h3><div class="row">${mascotSVG(due ? 'think' : 'happy', { size: 70 })}<p class="muted" style="margin:0">${due ? `${due} ${plural(due, 'задание ждёт', 'задания ждут', 'заданий ждут')} повторения` : 'Ошибки из уроков появятся здесь для повторения.'}</p></div><button class="btn blue wide" style="margin-top:12px" data-review>Тренироваться</button></div>
     <p class="muted" style="font-size:12px;text-align:center">ХОД — бесплатно и без подписок</p>`;
@@ -128,7 +131,7 @@ export const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m 
 export function go(t) {
   tab = t; const v = $('#view'); v.scrollTop = 0; v.innerHTML = '';
   $('.to-current')?.remove();
-  ({ home: renderHome, practice: renderPractice, play: () => renderPlay(v, { onRated: () => renderChrome(), go }), online: () => renderOnline(v, { go }), friends: () => renderFriends(v, { go }), shop: renderShop, profile: renderProfile }[t] || renderHome)(v);
+  ({ home: renderHome, practice: renderPractice, play: () => renderPlay(v, { onRated: () => renderChrome(), go }), online: () => renderOnline(v, { go }), endgames: () => renderEndgames(v, { go }), friends: () => renderFriends(v, { go }), shop: renderShop, profile: renderProfile }[t] || renderHome)(v);
   renderChrome();
 }
 
@@ -263,7 +266,7 @@ function practiceSteps(kind) {
     const fill = Array.from({ length: 10 - Math.min(10, steps.length) }, () => ({ t: 'line', pool: { lo: R - 250, hi: R + 250 } }));
     return shuffle(steps).slice(0, 10).concat(fill).slice(0, 10);
   }
-  const map = { mate1: ['mate1'], mate2: ['mate2'], tactics: ['hanging', 'capture', 'fork', 'check', 'tactic'], mix: null };
+  const map = { motifs: ['ladder', 'qmate', 'disc'], mate1: ['mate1', 'ladder', 'qmate'], mate2: ['mate2'], tactics: ['hanging', 'capture', 'fork', 'check', 'tactic'], mix: null };
   return Array.from({ length: 10 }, () => ({ t: 'line', pool: { th: map[kind] || null, lo: R - 250, hi: R + 250 } }));
 }
 function stepByRef(ref) {
@@ -281,19 +284,22 @@ function renderPractice(v) {
     ${(S().myPuzzles || []).length ? `<button class="tile big" style="--c:var(--red);--cd:var(--red-d)" data-x="mine"><div class="ti">${icon('target', 30).replace('currentColor', '#fff')}</div><div><b>Тренировать мои ошибки</b><br><span>${S().myPuzzles.length} позиций из твоих партий</span></div></button>` : ''}
     <button class="tile big" style="--c:var(--purple);--cd:var(--purple-d)" data-x="race"><div class="ti">${icon('bolt', 30)}</div><div><b>Гонка задач</b><br><span>Реши как можно больше за 3 минуты — и вызови друга</span></div></button>
     <div class="tiles">
+      <button class="tile" style="--c:var(--blue);--cd:var(--blue-d)" data-x="endgames"><div class="ti">♔</div><b>Эндшпили</b><span>Мат ладьёй, Лусена, квадрат</span></button>
+      <button class="tile" style="--c:var(--red);--cd:var(--red-d)" data-x="traps"><div class="ti">🪤</div><b>Ловушки</b><span>Дебютные ловушки по памяти</span></button>
+      <button class="tile" style="--c:var(--purple);--cd:var(--purple-d)" data-k="motifs"><div class="ti">♖</div><b>Мотивы</b><span>Лесенка, мат ферзём, вскрытый шах</span></button>
       <button class="tile" style="--c:var(--green);--cd:var(--green-d)" data-k="mate1"><div class="ti">${icon('crown', 30).replace('currentColor', '#fff')}</div><b>Мат в 1</b><span>Найди матующий ход</span></button>
       <button class="tile" style="--c:var(--purple);--cd:var(--purple-d)" data-k="mate2"><div class="ti">${icon('crown', 30).replace('currentColor', '#fff')}</div><b>Мат в 2</b><span>Комбинации посложнее</span></button>
       <button class="tile" style="--c:var(--orange);--cd:var(--orange-d)" data-k="tactics"><div class="ti">${icon('knight', 30).replace('currentColor', '#fff')}</div><b>Тактика</b><span>Вилки, висячие фигуры</span></button>
       <button class="tile" style="--c:var(--pink);--cd:var(--pink-d)" data-k="mix"><div class="ti">${icon('star', 30).replace('currentColor', '#fff')}</div><b>Микс</b><span>Всё вперемешку</span></button>
     </div>
-    <div class="mobile-quests">${questsCard()}${monthCard()}</div>
+    <div class="mobile-quests">${questsCard()}${weeklyQuestsHTML()}${monthCard()}</div>
     <div class="card row">${mascotSVG('think', { size: 90 })}<div><b>Твой рейтинг в задачах: ${S().puzzleRating}</b><p class="muted" style="margin:6px 0 0">Задачи подбираются под этот рейтинг. Решено: ${S().stats.puzzles}, верно: ${S().stats.correct}.</p></div></div>
   </div>`);
-  v.appendChild(p); bindClaim(p);
-  p.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { sfx.tap(); const x = b.dataset.x; if (x === 'mine') return trainMine(); v.innerHTML = ''; if (x === 'linked') renderLinked(v, { back: () => go('practice') }); else renderRace(v, { back: () => go('practice') }); });
+  v.appendChild(p); bindClaim(p); bindWeeklyQuests(p, () => go('practice'));
+  p.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { sfx.tap(); const x = b.dataset.x; if (x === 'mine') return trainMine(); if (x === 'traps') return openTraps(go); if (x === 'endgames') return go('endgames'); v.innerHTML = ''; if (x === 'linked') renderLinked(v, { back: () => go('practice') }); else renderRace(v, { back: () => go('practice') }); });
   p.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     sfx.tap(); unlockAudio(); const k = b.dataset.k; const prev = store.streak();
-    const titles = { review: 'Укрепить', mate1: 'Мат в 1', mate2: 'Мат в 2', tactics: 'Тактика', mix: 'Микс' };
+    const titles = { motifs: 'Мотивы', review: 'Укрепить', mate1: 'Мат в 1', mate2: 'Мат в 2', tactics: 'Тактика', mix: 'Микс' };
     const steps = practiceSteps(k);
     if (k === 'review') steps.unshift({ t: 'say', mood: 'think', text: 'Это режим повторения: задания с ошибками возвращаются, пока ты их не закрепишь. Не спеши и думай!' });
     openLesson({ title: titles[k], steps, mode: 'review', onDone: () => { const n = steps.filter(s => s.t === 'line').length; for (let i = 0; i < n; i++) bumpDaily('puzzles'); const k2 = store.streak(); if (k2 > prev) showStreakUp(k2); else go('practice'); } });
@@ -356,6 +362,15 @@ function renderProfile(v) {
       ${sw('dots', 'Показывать возможные ходы', icon('check', 24))}
       ${sw('autoQueen', 'Всегда превращать в ферзя', icon('crown', 24))}
     </div>
+    <div class="cap">Напоминание</div>
+    <div class="card row" style="gap:12px"><span style="font-size:28px">⏰</span><div style="flex:1"><b>Напоминать о занятиях</b><div class="muted" style="font-size:13px">${window.Capacitor ? 'Каждый день в выбранное время' : 'В браузере — пока ХОД открыт (в Android-приложении — всегда)'}</div></div><input type="time" data-remind value="${s.settings.remind || ''}" class="time-in"></div>
+    <div class="cap">Синхронизация между устройствами</div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <p class="muted" style="margin:0;font-size:14px">Копия профиля шифруется твоим логином и PIN и хранится на бесплатном сервере. На другом устройстве: «Войти» → «Загрузить из облака» с тем же логином и PIN.</p>
+      <input data-sl placeholder="Логин" value="${(store.activeAccount() || {}).username || ''}" class="txt-in"><input data-sp placeholder="PIN (4–8 цифр)" type="password" inputmode="numeric" class="txt-in">
+      <div class="row"><button class="btn blue" style="flex:1" data-a="sync-up">☁️ Сохранить в облако</button><button class="btn ghost" style="flex:1" data-a="sync-down">Загрузить</button></div>
+      ${sw('autoSync', 'Сохранять в облако автоматически', '🔄')}
+    </div>
     <button class="btn ghost wide" data-a="name">Изменить имя</button>
     <button class="btn ghost wide" data-a="survey">Пройти опрос заново</button>
     <div class="row"><button class="btn gray" style="flex:1" data-a="export">Сохранить прогресс</button><button class="btn gray" style="flex:1" data-a="import">Загрузить</button></div>
@@ -367,7 +382,8 @@ function renderProfile(v) {
     <p class="muted" style="font-size:12px;text-align:center">ХОД 5.2 · фигуры cburnett (Lichess, GPLv2+) · движок Stockfish 17.1 (GPLv3)</p>
   </div>`);
   v.appendChild(p);
-  p.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k2 = b.dataset.set; s.settings[k2] = !s.settings[k2]; store.save(); applyTheme(); b.classList.toggle('on'); sfx.tap(); });
+  p.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k2 = b.dataset.set; s.settings[k2] = !s.settings[k2]; store.save(); applyTheme(); b.classList.toggle('on'); sfx.tap(); if (k2 === 'autoSync' && !s.settings.autoSync) localStorage.removeItem('hod_sync_' + (store.activeAccount() || {}).id); if (k2 === 'autoSync' && s.settings.autoSync) toast('Нажми «Сохранить в облако» с логином и PIN — дальше будет автоматически'); });
+  $('[data-remind]', p).onchange = async (e) => { const ok = await setReminder(e.target.value); if (ok && e.target.value) toast(`Напомню в ${e.target.value} ⏰`); };
   p.querySelectorAll('[data-sel]').forEach(x => x.onchange = (e) => { const k2 = x.dataset.sel; if (k2 === 'goal') s.goal = +e.target.value; else s.settings[k2] = e.target.value; store.save(); applyTheme(); renderChrome(); });
   p.querySelectorAll('[data-an]').forEach(b => b.onclick = () => { const g = games[+b.dataset.an]; openAnalysis({ moves: g.moves, me: g.me, white: g.white, black: g.black }); });
   p.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
@@ -379,6 +395,15 @@ function renderProfile(v) {
     if (a === 'testvoice') speak('Привет! Я Хоп. Давай играть в шахматы!');
     if (a === 'name') { const m = modal(`<h2>Как тебя зовут?</h2><input data-n value="${s.name || ''}" maxlength="24" style="font:inherit;font-size:18px;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);color:var(--text)"><button class="btn wide" data-ok>Сохранить</button>`); m.el.querySelector('[data-ok]').onclick = () => { s.name = m.el.querySelector('[data-n]').value.trim(); store.updateAccount({ name: s.name }); store.save(); m.close(); go('profile'); }; }
     if (a === 'survey') { runOnboarding({ redo: true, onDone: () => go('home') }); }
+    if (a === 'sync-up' || a === 'sync-down') {
+      const l = $('[data-sl]', p).value.trim(), pn = $('[data-sp]', p).value.trim();
+      if (!l || !/^\d{4,8}$/.test(pn)) return toast('Введи логин и PIN из 4–8 цифр');
+      try {
+        if (a === 'sync-up') { b.disabled = true; await syncUp(l, pn); setSyncCred(l, pn); if (S().settings.autoSync) localStorage.setItem('hod_sync_' + store.activeAccount().id, JSON.stringify({ l, p: pn })); sfx.complete(); toast('Профиль сохранён в облако ☁️'); }
+        else { b.disabled = true; const o = await syncDown(l, pn); if (!o) { toast('В облаке нет профиля с таким логином и PIN'); } else if (await confirmBox(`Найден профиль «${o.name || l}»: ${o.xp} опыта. Заменить текущий прогресс?`, 'Загрузить')) { store.importData(JSON.stringify(o)); sfx.complete(); location.reload(); } }
+      } catch (e) { toast('Нет связи с сервером или неверный PIN'); } finally { b.disabled = false; }
+      return;
+    }
     if (a === 'export') { const blob = new Blob([store.exportData()], { type: 'application/json' }); const u = URL.createObjectURL(blob); const x = document.createElement('a'); x.href = u; x.download = 'hod-progress.json'; x.click(); URL.revokeObjectURL(u); }
     if (a === 'import') { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = async () => { try { store.importData(await i.files[0].text()); applyTheme(); toast('Прогресс загружен'); go('home'); } catch { toast('Не удалось прочитать файл'); } }; i.click(); }
     if (a === 'reset' && await confirmBox('Сбросить весь прогресс? Это нельзя отменить.', 'Сбросить')) { store.reset(); location.reload(); }
@@ -496,7 +521,7 @@ async function boot() {
   if (!store.activeAccount()) { go('home'); showWelcome({ onStart: () => runOnboarding({ onDone: () => showRegister({ onDone: () => location.reload() }) }) }); }
   else if (!S().onboarded) runOnboarding({ onDone: () => { go('home'); routeHash(); } }); else { go('home'); routeHash(); }
   window.addEventListener('hashchange', routeHash);
-  setTimeout(() => { if (store.activeAccount()) autoConnect(); }, 2500);
+  setTimeout(() => { if (store.activeAccount()) { autoConnect(); startSocial(); try { const c = JSON.parse(localStorage.getItem('hod_sync_' + store.activeAccount().id) || 'null'); if (c) setSyncCred(c.l, c.p); } catch {} } }, 2500);
   store.subscribe(() => { checkAchievements(); if (document.querySelector('.lesson,.onb')) return; renderChrome(); });
   checkAchievements();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

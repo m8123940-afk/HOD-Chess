@@ -1,14 +1,15 @@
-// Офлайн-кэш: сначала сеть для HTML/JS (чтобы обновления приходили сразу), затем кэш
-const CACHE = 'hod-5-3-0';
-self.addEventListener('install', (e) => { self.skipWaiting(); });
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
-});
+// Сгенерировано tools/build_sw.mjs. Офлайн: все файлы приложения кэшируются при установке.
+const CACHE = 'hod-5-4-0';
+const ASSETS = ['./', './assets/fonts/nunito-cyrillic-700-normal.woff2', './assets/fonts/nunito-cyrillic-800-normal.woff2', './assets/fonts/nunito-cyrillic-900-normal.woff2', './assets/fonts/nunito-latin-700-normal.woff2', './assets/fonts/nunito-latin-800-normal.woff2', './assets/fonts/nunito-latin-900-normal.woff2', './assets/icons/apple-touch-icon.png', './assets/icons/favicon-32.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/pieces/cburnett/bB.svg', './assets/pieces/cburnett/bK.svg', './assets/pieces/cburnett/bN.svg', './assets/pieces/cburnett/bP.svg', './assets/pieces/cburnett/bQ.svg', './assets/pieces/cburnett/bR.svg', './assets/pieces/cburnett/wB.svg', './assets/pieces/cburnett/wK.svg', './assets/pieces/cburnett/wN.svg', './assets/pieces/cburnett/wP.svg', './assets/pieces/cburnett/wQ.svg', './assets/pieces/cburnett/wR.svg', './css/app.css', './engine/stockfish-17.1-lite-single-03e3232.js', './engine/stockfish-17.1-lite-single-03e3232.wasm', './icon.svg', './index.html', './js/achievements.js', './js/analysis.js', './js/app.js', './js/auth.js', './js/avatar.js', './js/board.js', './js/course.js', './js/course2.js', './js/endgames.js', './js/engine.js', './js/explain.js', './js/friends.js', './js/hop.js', './js/icons.js', './js/lesson.js', './js/linked.js', './js/mascot.js', './js/onboarding.js', './js/online.js', './js/openings.js', './js/play.js', './js/puzzles.js', './js/puzzles_motifs.js', './js/qr.js', './js/race.js', './js/rules.js', './js/social.js', './js/sound.js', './js/store.js', './js/ui.js', './js/variants.js', './js/vendor/chess.js', './js/vendor/jsQR.js', './js/vendor/mqtt.esm.js', './js/vendor/qrcode.mjs', './js/voice.js', './manifest.webmanifest'];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(a => c.add(new Request(a, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const req = e.request; const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
-  e.respondWith(fetch(req).then(res => {
-    if (res.ok) { const c = res.clone(); caches.open(CACHE).then(cache => cache.put(req, c)); }
-    return res;
-  }).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
+  const big = /\.(wasm|png|svg|woff2?)$/.test(url.pathname);
+  if (big) { e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(req, c)); } return res; }))); return; }
+  // HTML/JS/CSS: сначала сеть (обновления приходят сразу), без сети — из кэша
+  e.respondWith(fetch(req).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(req, c)); } return res; })
+    .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))));
 });
+self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then(cs => cs.length ? cs[0].focus() : self.clients.openWindow('./'))); });

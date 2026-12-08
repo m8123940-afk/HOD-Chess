@@ -2,7 +2,7 @@
 import { mascotSVG } from './mascot.js';
 import { avatarSVG } from './avatar.js';
 import { icon, LOGO } from './icons.js';
-import { el, $, toast, confirmBox } from './ui.js';
+import { el, $, toast, confirmBox, modal } from './ui.js';
 import { sfx, unlockAudio } from './sound.js';
 import { speak } from './voice.js';
 import * as store from './store.js';
@@ -28,10 +28,26 @@ export function showLogin({ onBack }) {
   const root = el(`<div class="onb" style="z-index:240"><div class="lesson-top"><button class="icon-btn" data-back>${icon('back')}</button><div class="lesson-title">Вход</div><div style="width:44px"></div></div>
     <div class="onb-body"><div class="onb-inner"><h2>Выбери профиль</h2>
     ${accs.map(a => `<button class="choice" data-id="${a.id}" style="gap:14px">${avatarSVG(avatarOf(a.id), 52)}<div><div>${a.name}</div><div class="muted" style="font-size:14px">@${a.username}${a.pin ? ' · 🔒 PIN' : ''}</div></div></button>`).join('')}
+    <button class="btn blue wide" data-cloud>☁️ Загрузить профиль из облака</button>
     <p class="muted" style="font-size:13px">Профили хранятся на этом устройстве. Чтобы перенести прогресс на другое устройство, используй «Сохранить прогресс» в профиле.</p>
   </div></div></div>`);
   document.body.appendChild(root);
   $('[data-back]', root).onclick = () => { root.remove(); onBack && onBack(); };
+  $('[data-cloud]', root).onclick = () => {
+    const m = modal(`<h2>Профиль из облака</h2><p class="muted" style="margin:0">Введи логин и PIN, с которыми ты нажимал «Сохранить в облако» на другом устройстве.</p><input data-l placeholder="Логин" class="txt-in"><input data-p placeholder="PIN" type="password" inputmode="numeric" class="txt-in"><button class="btn wide" data-go>Загрузить</button>`);
+    $('[data-go]', m.el).onclick = async (e) => {
+      const l = $('[data-l]', m.el).value.trim().toLowerCase(), pn = $('[data-p]', m.el).value.trim(); if (!l || !pn) return toast('Введи логин и PIN');
+      e.target.disabled = true; e.target.textContent = 'Ищем…';
+      try {
+        const { syncDown } = await import('./social.js'); const o = await syncDown(l, pn);
+        if (!o) { toast('Профиль не найден. Проверь логин и PIN.'); e.target.disabled = false; e.target.textContent = 'Загрузить'; return; }
+        const ex = store.accounts().list.find(x => x.username === l);
+        if (ex) store.deleteAccount(ex.id);
+        await store.createAccount({ username: l, name: o.name || l, email: '', pin: pn });
+        localStorage.setItem('hod5:' + store.accounts().active, JSON.stringify(o)); sfx.complete(); location.reload();
+      } catch { toast('Нет связи с сервером или неверный PIN'); e.target.disabled = false; e.target.textContent = 'Загрузить'; }
+    };
+  };
   root.querySelectorAll('[data-id]').forEach(b => b.onclick = async () => {
     const u = accs.find(x => x.id === b.dataset.id); let pin = '';
     if (u.pin) { pin = prompt(`PIN для @${u.username}`) || ''; }

@@ -1,6 +1,7 @@
 // Друзья: приглашение по коду/ссылке и партии по переписке (ход передаётся ссылкой в любом мессенджере),
 // а также игра вдвоём на одном устройстве. Сервер не нужен.
 import { Board } from './board.js';
+import * as SOC from './social.js';
 import { avatarSVG } from './avatar.js';
 import { mascotSVG } from './mascot.js';
 import { icon } from './icons.js';
@@ -56,15 +57,18 @@ export function renderFriends(v, { go } = {}) {
     <div class="card row" style="gap:14px">${avatarSVG(s.avatar, 64)}<div style="flex:1"><b>${s.name || 'Шахматист'}</b><div class="muted" style="font-size:14px">Пригласи друга — и играйте онлайн в реальном времени или по переписке.</div></div></div>
     <div class="row"><button class="btn blue" style="flex:1" data-a="invite">${icon('profile', 22)} Пригласить</button><button class="btn ghost" style="flex:1" data-a="add">Добавить по коду</button></div>
     <div class="row"><button class="btn ghost" style="flex:1" data-a="myqr">▦ Мой QR-код</button><button class="btn ghost" style="flex:1" data-a="scan">📷 Сканировать QR</button></div>
-    ${leagueHTML()}
+    ${SOC.leagueHTML()}
+    ${SOC.friendsRatingHTML()}
     <button class="tile big" style="--c:var(--purple);--cd:var(--purple-d)" data-a="local"><div class="ti">${icon('play', 34)}</div><div><b>Вдвоём на одном устройстве</b><br><span>Передавайте телефон или играйте за ноутбуком</span></div></button>
     ${games.length ? `<div class="cap">Партии с друзьями</div><div class="card" style="padding:4px 16px">${games.map(g => { const ch = game('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'); g.moves.forEach(u => uciMove(ch, u)); const myC = g.w.i === myId() ? 'w' : 'b'; const opp = myC === 'w' ? g.b : g.w; const st = g.result ? 'Партия окончена' : !opp || !opp.i ? 'Ждём соперника' : ch.turn() === myC ? '<b style="color:var(--green)">Твой ход</b>' : 'Ход соперника'; return `<div class="list-item" data-g="${g.id}" style="cursor:pointer">${avatarSVG(opp && opp.a, 44)}<div style="flex:1"><b>${opp && opp.n || 'Приглашение'}</b><div class="muted" style="font-size:14px">${st} · ход ${Math.floor(g.moves.length / 2) + 1}</div></div>${icon('next')}</div>`; }).join('')}</div>` : ''}
     <div class="cap">Мои друзья (${fr.length})</div>
-    ${fr.length ? `<div class="card" style="padding:4px 16px">${fr.map(f => `<div class="list-item">${avatarSVG(f.a, 48)}<div style="flex:1"><b>${f.n}</b><div class="muted" style="font-size:13px">${f.x != null ? `${f.x} опыта · серия ${f.s || 0} · рейтинг ${f.r || '—'}` : 'друг'}</div></div><button class="btn sm blue" data-on="${f.i}" title="Сыграть онлайн сейчас">Онлайн</button><button class="btn sm ghost" data-c="${f.i}" title="Партия по переписке">✉</button><button class="icon-btn" data-rm="${f.i}" title="Удалить">${icon('close')}</button></div>`).join('')}</div>`
+    ${fr.length ? `<div class="card" style="padding:4px 16px">${fr.map(f => `<div class="list-item" data-fi="${f.i}"><span class="av-on">${avatarSVG(f.a, 48)}${SOC.isOnline(f.i) ? '<i class="on-dot"></i>' : ''}</span><div style="flex:1"><b>${f.n}</b>${SOC.isOnline(f.i) ? ' <span class="tag on">в сети</span>' : ''}<div class="muted" style="font-size:13px">${f.x != null ? `${f.x} опыта · серия ${f.s || 0} · рейтинг ${f.r || '—'}` : 'друг'}</div></div><button class="btn sm blue" data-on="${f.i}" title="Сыграть онлайн сейчас">Онлайн</button><button class="btn sm ghost" data-c="${f.i}" title="Партия по переписке">✉</button><button class="icon-btn" data-rm="${f.i}" title="Удалить">${icon('close')}</button></div>`).join('')}</div>`
       : `<div class="card row">${mascotSVG('wave', { size: 80 })}<p class="muted" style="margin:0">Друзей пока нет. Нажми «Пригласить» и отправь ссылку — когда друг откроет её, ты появишься у него в друзьях. Пусть он пришлёт свою ссылку тебе.</p></div>`}
     <p class="muted" style="font-size:13px">Как это работает: сделай ход → ХОД создаст ссылку → отправь её в Telegram/WhatsApp. Друг открывает ссылку, отвечает и присылает свою. Прогресс друзей обновляется, когда они присылают новую ссылку.</p>
   </div>`);
-  v.appendChild(p);
+  v.appendChild(p); SOC.markLeagueSeen();
+  // живое обновление: друг зашёл или вышел из сети
+  let rt = null; const offP = SOC.onPresence(() => { if (!p.isConnected) return offP(); if (document.querySelector('.modal-back')) return; clearTimeout(rt); rt = setTimeout(() => { if (p.isConnected) { v.innerHTML = ''; renderFriends(v, { go }); } }, 400); });
   p.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
     sfx.tap(); const a = b.dataset.a;
     if (a === 'invite') share('Давай учиться шахматам вместе в ХОД!', friendLink());

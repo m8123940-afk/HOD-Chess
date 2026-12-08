@@ -39,7 +39,9 @@ export const randomVariant = (p) => variant(p, Math.floor(Math.random() * 4));
 export function pickPuzzle({ th, lo = 0, hi = 9999 } = {}) {
   const s = store.state(); s.seenP = s.seenP || [];
   const seen = new Set(s.seenP);
+  const sh = s.adapt || 0; lo += sh; hi += sh; // адаптивная сложность
   let pool = PUZZLES.filter(p => (!th || th.includes(p.theme)) && p.r >= lo && p.r <= hi);
+  if (pool.length < 8) pool = PUZZLES.filter(p => (!th || th.includes(p.theme)) && p.r >= lo - 250 && p.r <= hi + 250);
   if (!pool.length) pool = PUZZLES.filter(p => !th || th.includes(p.theme));
   const fresh = pool.filter(p => !seen.has(p.id));
   const list = fresh.length ? fresh : pool;

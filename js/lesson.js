@@ -8,13 +8,14 @@ import { game, uciMove, legalDests, answerAsk, checkGoal, findSolution, pieceDes
 import { PUZZLE_BY_ID } from './puzzles.js';
 import { pickPuzzle, randomVariant, markSeen } from './variants.js';
 import { noteSession } from './achievements.js';
+import { explainWrong } from './explain.js';
 import { bestMove, analyse } from './engine.js';
 import * as store from './store.js';
 import { pickLine } from './hop.js';
 import { speak, stopSpeak } from './voice.js';
 
 const PRAISE = ['Отлично!', 'Великолепно!', 'Так держать!', 'Точно!', 'Супер!', 'Блестяще!', 'В яблочко!'];
-const THEME_TEXT = { mine: 'Найди ход лучше, чем в партии', mate1: 'Поставь мат в один ход', mate2: 'Поставь мат в два хода', hanging: 'Забери незащищённую фигуру', capture: 'Выиграй материал', fork: 'Найди двойной удар', check: 'Найди сильный шах', tactic: 'Найди лучший ход', promotion: 'Найди лучший ход' };
+const THEME_TEXT = { ladder: 'Мат двумя ладьями («лесенка») в один ход', qmate: 'Поставь мат ферзём в один ход', disc: 'Вскрытый шах: выиграй ферзя', mine: 'Найди ход лучше, чем в партии', mate1: 'Поставь мат в один ход', mate2: 'Поставь мат в два хода', hanging: 'Забери незащищённую фигуру', capture: 'Выиграй материал', fork: 'Найди двойной удар', check: 'Найди сильный шах', tactic: 'Найди лучший ход', promotion: 'Найди лучший ход' };
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 
 export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onDone }) {
@@ -68,6 +69,9 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
       if (res === 'ok') cnt.ok++; else if (res === 'uns') cnt.uns++; else cnt.err++;
       if (!item.retry) cnt.left--;
       bump(res === 'ok' ? 'ok' : res === 'uns' ? 'uns' : 'err');
+      if (item.pz && item.t0 && mode !== 'placement') { // адаптивная сложность: быстро и верно — сложнее, ошибка — легче
+        const sec = (Date.now() - item.t0) / 1000; const d = res === 'ok' ? (sec < 20 ? 35 : sec < 45 ? 15 : 0) : res === 'err' ? -45 : -10;
+        s.adapt = Math.max(-300, Math.min(450, (s.adapt || 0) + d)); }
       const pid0 = st.pid || (item.pz && item.pz.id); const rid = pid0 ? 'p:' + pid0 : (lessonId ? `s:${lessonId}#${item.i}` : null);
       if (rid && (mode !== 'lesson' || res !== 'ok' || pid0)) store.reviewResult(rid, res === 'ok');
       if (st.pid || item.pz) { const p = item.pz || PUZZLE_BY_ID[st.pid]; if (p) store.puzzleElo(p.r, res === 'ok'); s.stats.puzzles++; if (res === 'ok') s.stats.correct++; }
@@ -212,11 +216,23 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
       if (ok) { g.b.flash(t, true); g.b.enabled = false; finishStep(item, err ? 'err' : hint ? 'uns' : 'ok', err ? 'Со второй попытки — тоже засчитывается как ошибка, но ты разобрался!' : ''); }
       else {
         g.b.flash(t, false); sfx.wrong(); haptic(40); err = true; g.b.enabled = false;
-        await sleep(650); g.ch.load(st.fen, { skipValidation: true }); g.b.set(st.fen); g.b.clearMarks(); g.b.enabled = true;
+        g.ch.load(st.fen, { skipValidation: true }); g.b.set(st.fen); g.apply(uci); await sleep(450); await refute(g, st.fen, uci, st.goal === 'mate');
+        await sleep(100); g.ch.load(st.fen, { skipValidation: true }); g.b.set(st.fen); g.b.clearMarks(); g.b.enabled = true;
         if (sol) { g.b.arrows([{ from: sol.slice(0, 2), to: sol.slice(2, 4), c: 'y' }]); }
       }
     };
     hintBtn(() => { hint = true; if (sol) g.b.setMarks({ hint: [sol.slice(0, 2)] }); });
+  }
+  // Разбор ошибки: показываем ответ соперника красной стрелкой и объяснение Хопа
+  async function refute(g, fenBefore, uci, mate) {
+    let ex = null; try { ex = explainWrong(fenBefore, uci, { mate }); } catch {}
+    if (!ex || !ex.text) return;
+    if (ex.reply) { try { g.apply(ex.reply); g.b.arrows([{ from: ex.reply.slice(0, 2), to: ex.reply.slice(2, 4), c: 'r' }]); } catch {} }
+    const w = el(`<div class="why-box">${mascotSVG('teach', { size: 54 })}<div><b>Почему не так?</b><div>${ex.text}</div><button class="btn sm" data-ok>Понятно, ещё раз</button></div></div>`);
+    inner.appendChild(w); w.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    try { speak(ex.text); } catch {}
+    await new Promise(r => { $('[data-ok]', w).onclick = r; });
+    w.remove(); g.b.arrows([]);
   }
   // Задача из банка: поддерживает мат в 1, мат в 2 и выигрыш материала
   function line(item) {
@@ -225,13 +241,13 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
       if (base && !item.st.pool) markSeen(base.id);
       item.pz = base && base.theme !== 'mine' ? randomVariant(base) : base;
     } else if (item.pz.theme !== 'mine') item.pz = randomVariant(PUZZLE_BY_ID[item.pz.id] || item.pz);
-    const p = item.pz; if (!p) return finishStep(item, 'ok');
+    const p = item.pz; if (!p) return finishStep(item, 'ok'); item.t0 = Date.now();
     const side = p.fen.split(' ')[1];
     prompt(`${p.chk ? '<span style="color:var(--red)">Тебе шах!</span> ' + (p.theme.startsWith('mate') ? THEME_TEXT[p.theme] : 'Найди лучший ответ') : (THEME_TEXT[p.theme] || 'Найди лучший ход')} <span class="muted">· ход ${side === 'w' ? 'белых' : 'чёрных'}</span>`);
     const g = playable(p.fen, side); inner.appendChild(g.wrap);
     if (p.theme === 'mine') inner.appendChild(el(`<div class="speech">${mascotSVG('think', { size: 52 })}<div class="bubble" style="font-size:14px">Партия против <b>${p.vs}</b> (${p.date}). Ты сыграл <b>${p.played}</b> — это стоило тебе позиции.</div></div>`));
     inner.appendChild(el(counters()));
-    let ply = 0, hint = false, err = false; const mateN = p.theme === 'mate1' ? 1 : p.theme === 'mate2' ? 2 : 0;
+    let ply = 0, hint = false, err = false; const mateN = ['mate1', 'ladder', 'qmate'].includes(p.theme) ? 1 : p.theme === 'mate2' ? 2 : 0;
     const okMove = (uci) => {
       const fen = g.ch.fen();
       if (mateN && ply === 2 * mateN - 2) return checkGoal(fen, uci, { goal: 'mate' });
@@ -244,7 +260,8 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
       if (!ok && p.theme === 'mine' && ply === 0) { try { const t2 = game(fenBefore); if (uciMove(t2, uci)) { const e = t2.isCheckmate() ? { cp: 10000 } : await analyse(t2.fen(), { depth: 10 }); const sg = side === 'w' ? 1 : -1; const cp = e.mate !== undefined ? (e.mate * sg > 0 ? 10000 : -10000) : e.cp * sg; if (p.bestCp - cp <= 60) { ok = true; hint = true; } } } catch {} }
       g.b.arrows([]); g.apply(uci);
       if (!ok) {
-        g.b.flash(t, false); sfx.wrong(); err = true; g.b.enabled = false; await sleep(650);
+        g.b.flash(t, false); sfx.wrong(); err = true; g.b.enabled = false; await sleep(450);
+        await refute(g, fenBefore, uci, !!mateN && ply === 2 * mateN - 2);
         g.ch.load(fenBefore, { skipValidation: true }); g.b.set(fenBefore); g.b.clearMarks(); g.b.enabled = true;
         const s2 = solAt(); if (s2) g.b.arrows([{ from: s2.slice(0, 2), to: s2.slice(2, 4), c: 'y' }]); return;
       }
@@ -308,6 +325,7 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
       if (st.goal === 'mate' && g.ch.isCheckmate()) { g.b.enabled = false; return finishStep(item, tries ? 'uns' : 'ok', `Мат за ${n} ${n < 5 ? 'хода' : 'ходов'}!`); }
       if (st.goal === 'promote' && m.promotion) { g.b.enabled = false; return finishStep(item, tries ? 'uns' : 'ok', 'Пешка прошла в ферзи!'); }
       const draw = g.ch.isStalemate() || g.ch.isInsufficientMaterial() || g.ch.isThreefoldRepetition();
+      if (st.goal === 'hold' && (draw || n >= st.max)) { g.b.enabled = false; return finishStep(item, tries ? 'uns' : 'ok', draw ? 'Ничья — ты удержал позицию!' : 'Ты продержался — пешка не прошла!'); }
       if (draw || n >= st.max) { tries++; g.b.enabled = false; sfx.wrong(); await sleep(400);
         const why = g.ch.isStalemate() ? 'Это пат — ничья. Оставляй королю свободное поле!' : draw ? 'Материала для победы не осталось.' : 'Ходы закончились.';
         if (tries >= 3) return finishStep(item, 'err', why);
@@ -315,6 +333,7 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
       g.b.enabled = false; await sleep(250);
       try { const r = await bestMove(g.ch.fen(), { movetime: 250 }); if (r.move && r.move !== '(none)') g.apply(r.move); }
       catch { const ms = g.ch.moves({ verbose: true }); const mv = ms[Math.floor(Math.random() * ms.length)]; if (mv) g.apply(mv.from + mv.to); }
+      if (st.goal === 'hold') { const last = g.ch.history({ verbose: true }).slice(-1)[0]; if (g.ch.isCheckmate() || (last && last.promotion)) { tries++; sfx.wrong(); await sleep(500); const why = 'Пешка соперника прошла в ферзи. Вспомни правило квадрата!'; if (tries >= 3) return finishStep(item, 'err', why); feedbackRetry(why, restart); return; } }
       g.b.enabled = true;
     };
     setFoot(`<div class="grow"></div><button class="btn gray sm" data-r>Сначала</button>`);

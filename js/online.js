@@ -16,7 +16,7 @@ import { openAnalysis } from './analysis.js';
 import { pickLine } from './hop.js';
 
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
-const P = 'hod5/';
+export const P = 'hod5/';
 export const TCS = [['1+0', 'Пуля', 1, 0], ['3+2', 'Блиц', 3, 2], ['5+0', 'Блиц', 5, 0], ['10+0', 'Рапид', 10, 0], ['15+10', 'Рапид', 15, 10]];
 const S = () => store.state();
 const meInfo = () => ({ i: myId(), n: S().name || 'Шахматист', a: S().avatar, r: onlineRating() });
@@ -40,7 +40,7 @@ export function connect() {
     const tryOne = () => {
       if (k >= list.length) { connecting = null; setStatus('fail'); return rej(new Error('no broker')); }
       const url = list[k++];
-      const c = mqtt.connect(url, { clientId: 'hod_' + myId() + '_' + rid().slice(0, 4), clean: true, connectTimeout: 6000, reconnectPeriod: 0, keepalive: 30 });
+      const c = mqtt.connect(url, { clientId: 'hod_' + myId() + '_' + rid().slice(0, 4), clean: true, connectTimeout: 6000, reconnectPeriod: 0, keepalive: 30, will: { topic: P + 'p/' + myId(), payload: JSON.stringify({ on: 0, ts: Date.now() }), qos: 1, retain: true } });
       let done = false;
       const fail = () => { if (done) return; done = true; try { c.end(true); } catch {} tryOne(); };
       const t = setTimeout(fail, 7000);
@@ -51,8 +51,10 @@ export function connect() {
         c.on('message', (topic, buf) => { let m; try { m = JSON.parse(buf.toString()); } catch { return; } (handlers.get(topic) || []).forEach(f => f(m, topic)); });
         c.on('close', () => setStatus('reconnecting'));
         c.on('reconnect', () => setStatus('reconnecting'));
-        c.on('connect', () => { setStatus('on'); for (const tp of handlers.keys()) c.subscribe(tp, { qos: 1 }); });
+        c.on('connect', () => { setStatus('on'); connL.forEach(f => { try { f(c); } catch {} }); for (const tp of handlers.keys()) c.subscribe(tp, { qos: 1 }); });
+        for (const tp of handlers.keys()) c.subscribe(tp, { qos: 1 }); // подписки, сделанные до подключения
         sub(P + 'u/' + myId(), personal);
+        connL.forEach(f => { try { f(c); } catch {} });
         res(c);
       });
     };
@@ -60,9 +62,11 @@ export function connect() {
   });
   return connecting;
 }
-function sub(topic, fn) { if (!handlers.has(topic)) { handlers.set(topic, new Set()); client && client.subscribe(topic, { qos: 1 }); } handlers.get(topic).add(fn); return () => unsub(topic, fn); }
+const connL = new Set();
+export const onConnect = (f) => { connL.add(f); if (client && client.connected) f(client); return () => connL.delete(f); };
+export function sub(topic, fn) { if (!handlers.has(topic)) { handlers.set(topic, new Set()); client && client.subscribe(topic, { qos: 1 }); } handlers.get(topic).add(fn); return () => unsub(topic, fn); }
 function unsub(topic, fn) { const h = handlers.get(topic); if (!h) return; h.delete(fn); if (!h.size) { handlers.delete(topic); client && client.unsubscribe(topic); } }
-function pub(topic, m, opts = {}) { if (!client) return; client.publish(topic, JSON.stringify({ ...m, from: m.from || myId(), ts: Date.now() }), { qos: 1, ...opts }); }
+export function pub(topic, m, opts = {}) { if (!client) return; client.publish(topic, JSON.stringify({ ...m, from: m.from || myId(), ts: Date.now() }), { qos: 1, ...opts }); }
 
 // ---------- личные сообщения: вызовы от друзей ----------
 const personalL = new Set();
@@ -70,6 +74,7 @@ function personal(m) {
   personalL.forEach(f => f(m));
   if (m.t === 'invite' && m.p && !current) {
     sfx.correct && sfx.correct();
+    if (document.hidden) notify(`${m.p.n} вызывает тебя на партию!`, `Контроль ${m.tc}. Открой ХОД, чтобы принять.`);
     const mm = modal(`<div style="text-align:center">${avatarSVG(m.p.a, 90)}</div><h2 style="text-align:center">${esc(m.p.n)} вызывает тебя!</h2><p class="muted" style="text-align:center;margin:0">Контроль ${m.tc} · рейтинг ${m.p.r}</p><div class="row"><button class="btn gray" style="flex:1" data-no>Отказаться</button><button class="btn" style="flex:1" data-yes>Играть</button></div>`);
     $('[data-no]', mm.el).onclick = () => { pub(P + 'u/' + m.p.i, { t: 'decline', gid: m.gid }); mm.close(); };
     $('[data-yes]', mm.el).onclick = () => { mm.close(); pub(P + 'u/' + m.p.i, { t: 'accept', gid: m.gid, p: meInfo() }); startOnline({ gid: m.gid, color: m.white === myId() ? 'w' : 'b', opp: m.p, tc: m.tc }); };
@@ -293,4 +298,25 @@ export function startOnline({ gid, color, opp, tc }) {
   const api = { destroy, rematch: null, gid }; current = api;
   sync(); drawClocks();
   return api;
+}
+
+// Системное уведомление (если разрешено). На телефоне в приложении — через плагин Capacitor.
+export async function notify(title, body) {
+  try {
+    const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    if (LN) { await LN.schedule({ notifications: [{ id: Date.now() % 2e9, title, body }] }); return; }
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg && reg.showNotification) reg.showNotification(title, { body, icon: 'assets/icons/icon-192.png', badge: 'assets/icons/icon-192.png', tag: 'hod' });
+    else new Notification(title, { body, icon: 'assets/icons/icon-192.png' });
+  } catch {}
+}
+export async function askNotify() {
+  try {
+    const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    if (LN) { const r = await LN.requestPermissions(); return r.display === 'granted'; }
+    if (!('Notification' in window)) return false;
+    if (Notification.permission === 'granted') return true;
+    return (await Notification.requestPermission()) === 'granted';
+  } catch { return false; }
 }
