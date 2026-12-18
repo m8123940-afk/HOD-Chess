@@ -46,10 +46,10 @@
   <div class="stage" aria-hidden="true">
     <div class="win">
       <div class="win-bar"><i></i><i></i><i></i><span>ХОД</span></div>
-      <img src="media/desktop.png" alt="" width="1280" height="800">
+      <img src="media/desktop.png" alt="ХОД на компьютере: главный экран с уроками и заданиями дня" width="1280" height="800">
     </div>
     <div class="phone">
-      <img src="media/play.png" alt="" width="780" height="1600">
+      <img src="media/play.png" alt="ХОД на телефоне: партия с ботом и подсказки Хопа" width="780" height="1600">
     </div>
     <div class="hop" id="hop"></div>
   </div>
@@ -71,8 +71,8 @@
     <article class="tile reveal" data-tile="windows">
       <div class="tile-ic windows"><svg viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.4v7H3Zm8.8-1.2L21 3v8.4h-9.2ZM3 12.6h7.5v7L3 18.5Zm8.8 0H21V21l-9.2-1.3Z" fill="#fff"/></svg></div>
       <h3>Windows</h3>
-      <p>Компьютер или ноутбук, Windows 10 и 11, 64-бит. Python не нужен.</p>
-      <ul class="meta"><li>Файл <b>HOD-Windows.zip</b></li><li>Размер <b>14,5 МБ</b></li><li>Версия <b>5.6</b></li></ul>
+      <p>Компьютер или ноутбук, Windows 10 и 11, 64-бит. Нужен Edge или Chrome, они уже есть в Windows.</p>
+      <ul class="meta"><li>Файл <b>HOD-Windows.zip</b></li><li>Размер <b>41 МБ</b></li><li>Версия <b>5.6</b></li></ul>
       <a class="btn btn-blue wide" href="files/HOD-Windows.zip" download>Скачать .zip</a>
       <a class="more" href="#install" data-tab="windows">Как установить →</a>
     </article>
@@ -100,8 +100,8 @@
 
   <div class="panel" id="panel-android" role="tabpanel">
     <div class="vid reveal">
-      <video controls preload="metadata" poster="media/poster-android.jpg" playsinline><source src="media/install-android.mp4" type="video/mp4"></video>
-      <p class="cap">Видео — показ шагов, 45 секунд</p>
+      <video controls preload="metadata" poster="media/poster-android.jpg" playsinline aria-label="Видео: установка ХОД на Android"><source src="media/install-android.mp4" type="video/mp4"></video>
+      <p class="cap">Видео — показ шагов, 43 секунды</p>
     </div>
     <ol class="steps">
       <li class="reveal"><span class="n">1</span><div><b>Скачай файл</b><p>Открой эту страницу в Chrome на телефоне и нажми «Скачать для Android».</p></div></li>
@@ -114,21 +114,20 @@
 
   <div class="panel" id="panel-windows" role="tabpanel" hidden>
     <div class="vid reveal">
-      <video controls preload="metadata" poster="media/poster-windows.jpg" playsinline><source src="media/install-windows.mp4" type="video/mp4"></video>
-      <p class="cap">Видео — показ шагов, 45 секунд</p>
+      <video controls preload="metadata" poster="media/poster-windows.jpg" playsinline aria-label="Видео: установка ХОД на Windows"><source src="media/install-windows.mp4" type="video/mp4"></video>
+      <p class="cap">Видео — показ шагов, 34 секунды</p>
     </div>
     <ol class="steps">
       <li class="reveal"><span class="n">1</span><div><b>Скачай архив</b><p>Нажми «Скачать для Windows». Файл HOD-Windows.zip появится в папке «Загрузки».</p></div></li>
       <li class="reveal"><span class="n">2</span><div><b>Распакуй</b><p>Нажми на архив правой кнопкой мыши и выбери «Извлечь всё…», затем «Извлечь».</p></div></li>
       <li class="reveal"><span class="n">3</span><div><b>Запусти HOD.exe</b><p>Если Windows пишет «Система Windows защитила ваш компьютер», нажми «Подробнее», потом «Выполнить в любом случае».</p></div></li>
-      <li class="reveal"><span class="n">4</span><div><b>Не закрывай чёрное окно</b><p>В нём работает ХОД. Оно сообщит адрес <code>localhost:8080</code>, а сайт сам откроется в браузере.</p></div></li>
-      <li class="reveal"><span class="n">5</span><div><b>Играй</b><p>Чтобы выйти, закрой чёрное окно. Следующий раз просто запусти HOD.exe снова.</p></div></li>
+      <li class="reveal"><span class="n">4</span><div><b>Играй</b><p>ХОД откроется в своём окне, как обычная программа. Чтобы выйти, просто закрой окно. В следующий раз снова запусти HOD.exe.</p></div></li>
     </ol>
   </div>
   <div class="panel" id="panel-ios" role="tabpanel" hidden>
     <div class="vid reveal">
-      <video controls preload="metadata" poster="media/poster-ios.jpg" playsinline><source src="media/install-ios.mp4" type="video/mp4"></video>
-      <p class="cap">Видео — показ шагов, около 40 секунд</p>
+      <video controls preload="metadata" poster="media/poster-ios.jpg" playsinline aria-label="Видео: ярлык ХОД на iPhone и iPad"><source src="media/install-ios.mp4" type="video/mp4"></video>
+      <p class="cap">Видео — показ шагов, 41 секунда</p>
     </div>
     <ol class="steps">
       <li class="reveal"><span class="n">1</span><div><b>Открой ХОД в Safari</b><p>Зайди на <code>m8123940-afk.github.io/HOD-Chess</code>. Лучше именно Safari: в других браузерах пункт может называться иначе.</p></div></li>
@@ -155,11 +154,11 @@
 <section class="faq" id="faq">
   <h2 class="reveal">Вопросы</h2>
   <details class="reveal"><summary>Это безопасно?</summary><p>Приложение собрано из того же сайта, который открыт по ссылке выше. Файлы не подписаны сертификатом издателя, поэтому Android и Windows показывают предупреждение — это стандартное поведение для приложений не из магазина. Скачивай файлы только с этой страницы.</p></details>
-  <details class="reveal"><summary>Как проверить, что файл не изменили?</summary><p>Сравни контрольную сумму SHA-256. Для HOD.apk: <code>d736f5cdab314cb0c198e3502edb5762dbb0d8dbfa540acef0675d03f17043fc</code>. Для HOD-Windows.zip: <code>df558d05d4e307a8498711b0a34cd565b1accffcb241cb0653aa78a504faa114</code>. В Windows это команда <code>certutil -hashfile имя_файла SHA256</code>.</p></details>
+  <details class="reveal"><summary>Как проверить, что файл не изменили?</summary><p>Сравни контрольную сумму SHA-256. Для HOD.apk: <code>d736f5cdab314cb0c198e3502edb5762dbb0d8dbfa540acef0675d03f17043fc</code>. Для HOD-Windows.zip: <code>a1795739dbaf4eb3f1fe40bdfdab1ea3aa9b77c63f2866bb81f7b472d5311baa</code>. В Windows это команда <code>certutil -hashfile имя_файла SHA256</code>.</p></details>
   <details class="reveal"><summary>Нужен ли интернет?</summary><p>Для первого запуска да. Дальше уроки и задачи работают и без сети, а онлайн-партии, друзья и синхронизация — только с интернетом.</p></details>
   <details class="reveal"><summary>Работает ли вход через Google в приложении?</summary><p>В Android-приложении Google не разрешает такой вход, поэтому там используй логин и PIN. В браузере и в Windows-версии вход через Google работает, если твоя почта добавлена в список тестировщиков.</p></details>
   <details class="reveal"><summary>Как перенести прогресс на другое устройство?</summary><p>Войди в тот же профиль на втором устройстве и включи синхронизацию в Профиле. Прогресс объединится.</p></details>
-  <details class="reveal"><summary>Как удалить?</summary><p>Android: зажми иконку ХОД → «Удалить». Windows: просто удали папку с HOD.exe — больше ничего не устанавливается.</p></details>
+  <details class="reveal"><summary>Как удалить?</summary><p>Android: зажми иконку ХОД → «Удалить». Windows: просто удали папку HOD-Windows — больше ничего не устанавливается.</p></details>
 </section>
 </main>
 
