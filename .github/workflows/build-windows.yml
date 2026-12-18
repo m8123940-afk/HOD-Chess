@@ -1,0 +1,26 @@
+name: Build Windows EXE
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: pip install pyinstaller pywebview
+      - name: Build exe
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --name HOD `
+            --add-data "index.html;." --add-data "manifest.webmanifest;." --add-data "sw.js;." `
+            --add-data "icon.svg;." --add-data "css;css" --add-data "js;js" --add-data "engine;engine" `
+            --add-data "assets;assets" --add-data "licenses;licenses" desktop.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HOD-windows
+          path: dist/HOD.exe

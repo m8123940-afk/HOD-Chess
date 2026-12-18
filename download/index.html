@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Скачать ХОД — шахматная школа для Android и Windows</title>
+<meta name="description" content="Скачайте ХОД бесплатно: шахматные уроки, задачи, дебюты и игра с ботом на Android и Windows. Инструкция и видео установки.">
+<meta name="theme-color" content="#58cc02">
+<meta property="og:site_name" content="ХОД">
+<meta property="og:title" content="Скачать ХОД для Android и Windows">
+<meta property="og:description" content="Бесплатная шахматная школа. Скачай, установи и играй.">
+<meta property="og:image" content="https://m8123940-afk.github.io/HOD-Chess/assets/icons/icon-512.png">
+<link rel="canonical" href="https://m8123940-afk.github.io/HOD-Chess/download/">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/nunito-cyrillic-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mascot.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" aria-label="ХОД"><img src="../icon.svg" alt="" width="40" height="40"><span>ХОД</span></a>
+  <nav>
+    <a href="#install">Как установить</a>
+    <a href="#faq">Вопросы</a>
+    <a class="btn btn-ghost sm" href="../">Открыть в браузере</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow reveal">Бесплатно · без подписок</p>
+    <h1 class="reveal">Учись шахматам <span class="mark">по шагам</span></h1>
+    <p class="lead reveal">Уроки, задачи, дебюты, разбор партий и игра с ботом или друзьями. Установи ХОД на телефон или компьютер — прогресс можно переносить между устройствами.</p>
+    <div class="cta reveal" id="heroCta">
+      <a class="btn btn-green" data-os="android" href="files/HOD.apk" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9h10v8a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 17Zm-3 .5a1 1 0 0 1 2 0v5a1 1 0 0 1-2 0Zm14 0a1 1 0 0 1 2 0v5a1 1 0 0 1-2 0ZM8.2 4.3l-1-1.6m8.6 1.6 1-1.6M7.2 8a5 5 0 0 1 9.6 0Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Скачать для Android</a>
+      <a class="btn btn-blue" data-os="windows" href="files/HOD-Windows.zip" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7H3Zm8.8-1.2L21 3v8.4h-9.2ZM3 12.6h7.5v7L3 18.5Zm8.8 0H21V21l-9.2-1.3Z" fill="currentColor"/></svg>
+        Скачать для Windows</a>
+    </div>
+    <p class="hint reveal" id="osHint">Нужна инструкция? <a href="#install">Смотри ниже</a> — там видео и шаги.</p>
+  </div>
+
+  <div class="stage" aria-hidden="true">
+    <div class="win">
+      <div class="win-bar"><i></i><i></i><i></i><span>ХОД</span></div>
+      <img src="media/desktop.png" alt="" width="1280" height="800">
+    </div>
+    <div class="phone">
+      <img src="media/play.png" alt="" width="780" height="1600">
+    </div>
+    <div class="hop" id="hop"></div>
+  </div>
+</section>
+
+<div class="board-strip" aria-hidden="true"></div>
+
+<section class="devices" id="download">
+  <h2 class="reveal">Выбери своё устройство</h2>
+  <div class="grid2">
+    <article class="tile reveal" data-tile="android">
+      <div class="tile-ic android"><svg viewBox="0 0 24 24"><path d="M7 9h10v8a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 17Zm-3 .5a1 1 0 0 1 2 0v5a1 1 0 0 1-2 0Zm14 0a1 1 0 0 1 2 0v5a1 1 0 0 1-2 0ZM7.2 8a5 5 0 0 1 9.6 0Z" fill="#fff"/></svg></div>
+      <h3>Android</h3>
+      <p>Телефон или планшет. Установка одним файлом, без Google Play.</p>
+      <ul class="meta"><li>Файл <b>HOD.apk</b></li><li>Размер <b>3,1 МБ</b></li><li>Версия <b>5.6</b></li></ul>
+      <a class="btn btn-green wide" href="files/HOD.apk" download>Скачать .apk</a>
+      <a class="more" href="#install" data-tab="android">Как установить →</a>
+    </article>
+    <article class="tile reveal" data-tile="windows">
+      <div class="tile-ic windows"><svg viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.4v7H3Zm8.8-1.2L21 3v8.4h-9.2ZM3 12.6h7.5v7L3 18.5Zm8.8 0H21V21l-9.2-1.3Z" fill="#fff"/></svg></div>
+      <h3>Windows</h3>
+      <p>Компьютер или ноутбук, Windows 10 и 11, 64-бит. Python не нужен.</p>
+      <ul class="meta"><li>Файл <b>HOD-Windows.zip</b></li><li>Размер <b>14,5 МБ</b></li><li>Версия <b>5.6</b></li></ul>
+      <a class="btn btn-blue wide" href="files/HOD-Windows.zip" download>Скачать .zip</a>
+      <a class="more" href="#install" data-tab="windows">Как установить →</a>
+    </article>
+    <article class="tile reveal" data-tile="ios">
+      <div class="tile-ic ios"><svg viewBox="0 0 24 24"><path d="M12 3v11m0-11L8 7m4-4 4 4M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h3>iPhone и iPad</h3>
+      <p>Файлы вне App Store на iPhone не ставятся, поэтому делаем ярлык: ХОД откроется на весь экран, как приложение.</p>
+      <ul class="meta"><li>Через <b>Safari</b></li><li>Без загрузок</li></ul>
+      <a class="btn btn-ink wide" href="../">Открыть ХОД</a>
+      <a class="more" href="#install" data-tab="ios">Как добавить ярлык →</a>
+    </article>
+  </div>
+  <p class="foot-note reveal">Mac, Linux, Chromebook: открой <a href="../">ХОД в браузере</a> Chrome или Edge и нажми значок «Установить» в адресной строке (или меню → «Установить ХОД»).</p>
+</section>
+
+<section class="install" id="install">
+  <div class="install-head reveal">
+    <h2>Как установить</h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-android" aria-selected="true" data-tab="android">Android</button>
+      <button role="tab" id="tab-windows" aria-selected="false" data-tab="windows">Windows</button>
+      <button role="tab" id="tab-ios" aria-selected="false" data-tab="ios">iPhone / iPad</button>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-android" role="tabpanel">
+    <div class="vid reveal">
+      <video controls preload="metadata" poster="media/poster-android.jpg" playsinline><source src="media/install-android.mp4" type="video/mp4"></video>
+      <p class="cap">Видео — показ шагов, 45 секунд</p>
+    </div>
+    <ol class="steps">
+      <li class="reveal"><span class="n">1</span><div><b>Скачай файл</b><p>Открой эту страницу в Chrome на телефоне и нажми «Скачать для Android».</p></div></li>
+      <li class="reveal"><span class="n">2</span><div><b>Открой загрузку</b><p>Когда файл скачается, нажми «Открыть» в уведомлении или найди HOD.apk в «Загрузках».</p></div></li>
+      <li class="reveal"><span class="n">3</span><div><b>Разреши установку</b><p>Android спросит про установку из этого источника. Включи переключатель «Разрешить» — это нужно один раз.</p></div></li>
+      <li class="reveal"><span class="n">4</span><div><b>Нажми «Установить»</b><p>Если появится предупреждение Play Protect, выбери «Всё равно установить»: приложение не из магазина.</p></div></li>
+      <li class="reveal"><span class="n">5</span><div><b>Открой ХОД</b><p>Иконка с конём появится на экране приложений. Готово!</p></div></li>
+    </ol>
+  </div>
+
+  <div class="panel" id="panel-windows" role="tabpanel" hidden>
+    <div class="vid reveal">
+      <video controls preload="metadata" poster="media/poster-windows.jpg" playsinline><source src="media/install-windows.mp4" type="video/mp4"></video>
+      <p class="cap">Видео — показ шагов, 45 секунд</p>
+    </div>
+    <ol class="steps">
+      <li class="reveal"><span class="n">1</span><div><b>Скачай архив</b><p>Нажми «Скачать для Windows». Файл HOD-Windows.zip появится в папке «Загрузки».</p></div></li>
+      <li class="reveal"><span class="n">2</span><div><b>Распакуй</b><p>Нажми на архив правой кнопкой мыши и выбери «Извлечь всё…», затем «Извлечь».</p></div></li>
+      <li class="reveal"><span class="n">3</span><div><b>Запусти HOD.exe</b><p>Если Windows пишет «Система Windows защитила ваш компьютер», нажми «Подробнее», потом «Выполнить в любом случае».</p></div></li>
+      <li class="reveal"><span class="n">4</span><div><b>Не закрывай чёрное окно</b><p>В нём работает ХОД. Оно сообщит адрес <code>localhost:8080</code>, а сайт сам откроется в браузере.</p></div></li>
+      <li class="reveal"><span class="n">5</span><div><b>Играй</b><p>Чтобы выйти, закрой чёрное окно. Следующий раз просто запусти HOD.exe снова.</p></div></li>
+    </ol>
+  </div>
+  <div class="panel" id="panel-ios" role="tabpanel" hidden>
+    <div class="vid reveal">
+      <video controls preload="metadata" poster="media/poster-ios.jpg" playsinline><source src="media/install-ios.mp4" type="video/mp4"></video>
+      <p class="cap">Видео — показ шагов, около 40 секунд</p>
+    </div>
+    <ol class="steps">
+      <li class="reveal"><span class="n">1</span><div><b>Открой ХОД в Safari</b><p>Зайди на <code>m8123940-afk.github.io/HOD-Chess</code>. Лучше именно Safari: в других браузерах пункт может называться иначе.</p></div></li>
+      <li class="reveal"><span class="n">2</span><div><b>Нажми «Поделиться»</b><p>Это квадрат со стрелкой вверх в нижней панели (на iPad — справа вверху).</p></div></li>
+      <li class="reveal"><span class="n">3</span><div><b>«На экран “Домой”»</b><p>Прокрути список вверх и выбери этот пункт.</p></div></li>
+      <li class="reveal"><span class="n">4</span><div><b>Нажми «Добавить»</b><p>Название можно оставить «ХОД». Кнопка справа вверху.</p></div></li>
+      <li class="reveal"><span class="n">5</span><div><b>Открой иконку</b><p>ХОД запустится на весь экран. Прогресс сохраняется на устройстве; чтобы перенести его, войди через Google в профиле.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="inside">
+  <h2 class="reveal">Что внутри</h2>
+  <div class="feat">
+    <div class="f reveal"><span id="i-book"></span><b>55 разделов курса</b><p>От расстановки фигур до дебютов и эндшпилей.</p></div>
+    <div class="f reveal"><span id="i-puzzle"></span><b>Больше 1100 задач</b><p>Задачи не повторяются подряд, сложность подстраивается.</p></div>
+    <div class="f reveal"><span id="i-analysis"></span><b>Разбор партий</b><p>Движок Stockfish показывает ошибки и лучшие ходы.</p></div>
+    <div class="f reveal"><span id="i-friends"></span><b>Друзья и онлайн</b><p>Партии по ссылке, лига недели и общий прогресс.</p></div>
+    <div class="f reveal"><span id="i-flame"></span><b>Серии и награды</b><p>Ежедневные задания, сундуки, медали и магазин.</p></div>
+    <div class="f reveal"><span id="i-gem"></span><b>Всё бесплатно</b><p>Без подписок и платных уровней.</p></div>
+  </div>
+</section>
+
+<section class="faq" id="faq">
+  <h2 class="reveal">Вопросы</h2>
+  <details class="reveal"><summary>Это безопасно?</summary><p>Приложение собрано из того же сайта, который открыт по ссылке выше. Файлы не подписаны сертификатом издателя, поэтому Android и Windows показывают предупреждение — это стандартное поведение для приложений не из магазина. Скачивай файлы только с этой страницы.</p></details>
+  <details class="reveal"><summary>Как проверить, что файл не изменили?</summary><p>Сравни контрольную сумму SHA-256. Для HOD.apk: <code>d736f5cdab314cb0c198e3502edb5762dbb0d8dbfa540acef0675d03f17043fc</code>. Для HOD-Windows.zip: <code>df558d05d4e307a8498711b0a34cd565b1accffcb241cb0653aa78a504faa114</code>. В Windows это команда <code>certutil -hashfile имя_файла SHA256</code>.</p></details>
+  <details class="reveal"><summary>Нужен ли интернет?</summary><p>Для первого запуска да. Дальше уроки и задачи работают и без сети, а онлайн-партии, друзья и синхронизация — только с интернетом.</p></details>
+  <details class="reveal"><summary>Работает ли вход через Google в приложении?</summary><p>В Android-приложении Google не разрешает такой вход, поэтому там используй логин и PIN. В браузере и в Windows-версии вход через Google работает, если твоя почта добавлена в список тестировщиков.</p></details>
+  <details class="reveal"><summary>Как перенести прогресс на другое устройство?</summary><p>Войди в тот же профиль на втором устройстве и включи синхронизацию в Профиле. Прогресс объединится.</p></details>
+  <details class="reveal"><summary>Как удалить?</summary><p>Android: зажми иконку ХОД → «Удалить». Windows: просто удали папку с HOD.exe — больше ничего не устанавливается.</p></details>
+</section>
+</main>
+
+<footer>
+  <div class="board-strip" aria-hidden="true"></div>
+  <div class="foot"><span class="brand sm"><img src="../icon.svg" alt="" width="28" height="28"><span>ХОД</span></span><span>Бесплатная шахматная школа · версия 5.6</span><a href="../">Открыть в браузере</a></div>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

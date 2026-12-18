@@ -1,0 +1,9 @@
+Фигуры: набор cburnett (Colin M.L. Burnett), из репозитория Lichess (lila) — GPLv2+.
+Движок: Stockfish 17.1 lite (WASM), пакет npm "stockfish" — GPLv3 (см. STOCKFISH_GPLv3.txt).
+Правила: chess.js 1.4.0 — BSD-2-Clause.
+Шрифт: Nunito — SIL Open Font License 1.1.
+Персонаж Хоп, иконки, звуки (синтез Web Audio) и интерфейс — оригинальные.
+Задачи сгенерированы из партий Stockfish и проверены движком (tools/).
+QR: qrcode-generator 2.0.4 — MIT; jsQR 1.4.0 — Apache-2.0.
+
+MQTT.js (js/vendor/mqtt.esm.js) — MIT License, https://github.com/mqttjs/MQTT.js (см. licenses/mqtt-LICENSE.md)

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#58cc02">
+<meta name="description" content="ХОД — бесплатная шахматная школа: уроки, задачи, дебюты и игра с ботом. Учись шахматам шаг за шагом.">
+<title>ХОД — шахматная школа: уроки, задачи, игра с ботом</title>
+<meta name="application-name" content="ХОД">
+<meta name="apple-mobile-web-app-title" content="ХОД">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="canonical" href="https://m8123940-afk.github.io/HOD-Chess/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ХОД">
+<meta property="og:url" content="https://m8123940-afk.github.io/HOD-Chess/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="ХОД — шахматная школа: уроки, задачи, игра с ботом">
+<meta property="og:description" content="Бесплатные уроки, задачи, дебюты и игра с ботом. Учись шахматам как в Duolingo.">
+<meta property="og:image" content="https://m8123940-afk.github.io/HOD-Chess/assets/icons/icon-512.png">
+<meta property="og:image:alt" content="Логотип ХОД">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ХОД — шахматная школа">
+<meta name="twitter:description" content="Бесплатные уроки, задачи, дебюты и игра с ботом.">
+<meta name="twitter:image" content="https://m8123940-afk.github.io/HOD-Chess/assets/icons/icon-512.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "ХОД",
+  "alternateName": ["HOD Chess", "HOD"],
+  "url": "https://m8123940-afk.github.io/HOD-Chess/",
+  "inLanguage": "ru",
+  "description": "Бесплатная шахматная школа: уроки, задачи, дебюты и игра с ботом.",
+  "publisher": { "@type": "Organization", "name": "ХОД", "url": "https://m8123940-afk.github.io/HOD-Chess/", "logo": "https://m8123940-afk.github.io/HOD-Chess/assets/icons/icon-512.png" }
+}
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/nunito-cyrillic-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app"><div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#58cc02;color:#fff;font:900 40px Nunito,system-ui,sans-serif">ХОД</div></div>
+<noscript><h1>ХОД — бесплатная шахматная школа</h1><p>Уроки, задачи, дебюты и игра с ботом. Для работы ХОД включите JavaScript.</p></noscript>
+<script>
+setTimeout(function(){ if(window.__hodReady) return;
+  var b=document.getElementById('boot'); if(!b) return;
+  b.style.cssText+=';font-size:18px;padding:24px;text-align:center;line-height:1.5';
+  var file=location.protocol==='file:';
+  b.innerHTML=file?'Откройте ХОД через start-local.bat — двойной щелчок по index.html не работает.'
+   :'<div>ХОД<br><span style="font-size:17px;font-weight:700">Загружаем… Интернет медленный, ещё чуть-чуть</span><br><button onclick="location.reload()" style="margin-top:18px;font:800 16px Nunito,system-ui;padding:12px 26px;border:0;border-radius:14px;background:#fff;color:#46a302;box-shadow:0 4px 0 #d7d7d7">Обновить</button></div><small id="err" style="display:none"></small>';
+},6000);
+setTimeout(function(){ if(window.__hodReady) return; var b=document.getElementById('boot'); if(b&&location.protocol!=='file:'){var s=b.querySelector('span'); if(s) s.textContent=navigator.onLine===false?'Нет интернета. Подключитесь и нажмите «Обновить»':'Сеть очень медленная. Нажмите «Обновить» или подождите';}},20000);
+window.addEventListener('error',function(e){var x=document.getElementById('err'); if(x) x.textContent=(e.message||'')+' '+(e.filename||'');});
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -132,7 +132,12 @@ function rightCol() {
     <div class="side-card wq-side">${weeklyQuestsHTML()}</div>
     ${monthCard()}
     <div class="side-card"><h3>Укрепить</h3><div class="row">${mascotSVG(due ? 'think' : 'happy', { size: 70 })}<p class="muted" style="margin:0">${due ? `${due} ${plural(due, 'задание ждёт', 'задания ждут', 'заданий ждут')} повторения` : 'Ошибки из уроков появятся здесь для повторения.'}</p></div><button class="btn blue wide" style="margin-top:12px" data-review>Тренироваться</button></div>
+    ${installCard()}
     <p class="muted" style="font-size:12px;text-align:center">ХОД — бесплатно и без подписок</p>`;
+}
+function installCard() {
+  try { if (window.Capacitor || matchMedia('(display-mode: standalone)').matches) return ''; } catch {}
+  return `<a class="side-card dl-card" href="download/" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit"><div class="row"><span style="font-size:30px">📲</span><div style="flex:1"><b>Скачать приложение</b><div class="muted" style="font-size:13px">Для Android и Windows — с видео-инструкцией</div></div></div></a>`;
 }
 export const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
 export function go(t) {

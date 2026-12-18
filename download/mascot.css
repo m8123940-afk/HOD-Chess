@@ -1,0 +1,63 @@
+.path-art .mascot{animation:float 3s ease-in-out infinite}
+.speech .mascot{flex-shrink:0}
+.splash .mascot{animation:splashIn .7s cubic-bezier(.3,1.6,.5,1)}
+/* Хоп оживает: дыхание, моргание, жесты */
+.mascot .m-body{transform-origin:100px 200px;animation:hopBreath 3.2s ease-in-out infinite}
+.mascot .m-eye{transform-box:fill-box;transform-origin:center;animation:hopBlink 5s infinite}
+.mascot .m-eye:nth-of-type(2){animation-delay:.04s}
+.mascot .m-arm-wave{transform-origin:52px 150px;animation:hopWave 1.2s ease-in-out infinite}
+.mascot .m-arm-l,.mascot .m-trophy{transform-origin:54px 146px;animation:hopCheer .9s ease-in-out infinite}
+.mascot .m-hearts{animation:hopHearts 2.4s ease-in-out infinite}
+.mascot .m-pointer{transform-box:fill-box;transform-origin:bottom;animation:hopPoint 1.6s ease-in-out infinite}
+.mascot .m-tear{animation:hopTear 1.8s ease-in infinite}
+.mascot .m-z{animation:hopZ 2.4s ease-in-out infinite}
+.mascot .m-q{animation:hopZ 2s ease-in-out infinite}
+.mascot-hop{cursor:pointer}
+.mascot-hop:active{transform:scale(.94)}
+/* 5.6: «костная» анимация Хопа — каждая часть двигается вокруг своего сустава */
+.mascot *{transform-box:view-box}
+.mascot .m-body{transform-origin:100px 184px;animation:boneBody 3.6s ease-in-out infinite}
+.mascot .m-head{transform-origin:120px 132px;animation:boneHead 3.6s ease-in-out infinite}
+.mascot .m-ear{transform-origin:94px 46px;animation:boneEar 3.6s ease-in-out infinite;animation-delay:.25s}
+.mascot .m-mane{transform-origin:60px 170px;animation:boneMane 3.6s ease-in-out infinite;animation-delay:.35s}
+.mascot .m-face{transform-origin:115px 84px;animation:boneLook 7s ease-in-out infinite}
+.mascot .m-eye{transform-box:fill-box;transform-origin:center;animation:hopBlink 4.6s infinite}
+.mascot .m-bone{transform-origin:0 0}
+.mascot .m-wave{animation:boneWave 1.4s ease-in-out infinite}
+.mascot .m-wave-f{animation:boneWaveF 1.4s ease-in-out infinite;animation-delay:.12s}
+.mascot .m-cheer{animation:boneCheer 1s ease-in-out infinite}
+.mascot .m-cheer-f{animation:boneCheerF 1s ease-in-out infinite;animation-delay:.1s}
+.mascot .m-teach{animation:boneTeach 2s ease-in-out infinite}
+.mascot .m-teach-f{animation:boneTeachF 2s ease-in-out infinite;animation-delay:.2s}
+.mascot .m-think{animation:boneThink 3s ease-in-out infinite}
+.mascot-cheer .m-body,.mascot-love .m-body{animation:boneHop .9s cubic-bezier(.3,.7,.4,1) infinite}
+.mascot-sad .m-head{animation:boneSad 4s ease-in-out infinite}
+.mascot-sleep .m-body{animation:boneSleep 4s ease-in-out infinite}
+.mascot.talking .m-mouth{transform-origin:158px 128px;animation:boneTalk .28s ease-in-out infinite}
+.chat-log .msg .mascot{flex-shrink:0;width:48px;height:53px}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes splashIn{from{transform:scale(.3) rotate(-20deg);opacity:0}}
+@keyframes hopBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,.985)}}
+@keyframes hopBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes hopWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-18deg)}}
+@keyframes hopCheer{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg) translateY(-3px)}}
+@keyframes hopHearts{0%{transform:translateY(6px);opacity:.3}50%{opacity:1}100%{transform:translateY(-10px);opacity:.3}}
+@keyframes hopPoint{0%,100%{transform:rotate(0)}50%{transform:rotate(-10deg)}}
+@keyframes hopTear{0%{transform:translateY(0);opacity:1}100%{transform:translateY(14px);opacity:0}}
+@keyframes hopZ{0%,100%{transform:translateY(0);opacity:.6}50%{transform:translateY(-6px);opacity:1}}
+@keyframes boneBody{0%,100%{transform:rotate(0) scale(1,1)}50%{transform:rotate(-1.2deg) scale(1.012,.988)}}
+@keyframes boneHead{0%,100%{transform:rotate(0)}50%{transform:rotate(2.2deg)}}
+@keyframes boneEar{0%,80%,100%{transform:rotate(0)}86%{transform:rotate(-12deg)}92%{transform:rotate(4deg)}}
+@keyframes boneMane{0%,100%{transform:rotate(0)}50%{transform:rotate(-1.8deg)}}
+@keyframes boneLook{0%,40%,100%{transform:translate(0,0)}46%,62%{transform:translate(3px,1px)}68%,84%{transform:translate(-2px,0)}}
+@keyframes boneWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+@keyframes boneWaveF{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(28deg)}}
+@keyframes boneCheer{0%,100%{transform:rotate(0)}50%{transform:rotate(-10deg)}}
+@keyframes boneCheerF{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
+@keyframes boneTeach{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}}
+@keyframes boneTeachF{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}}
+@keyframes boneThink{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg)}}
+@keyframes boneHop{0%,100%{transform:translateY(0) scale(1,1)}30%{transform:translateY(0) scale(1.05,.94)}55%{transform:translateY(-10px) scale(.97,1.04)}80%{transform:translateY(0) scale(1.03,.97)}}
+@keyframes boneSad{0%,100%{transform:rotate(3deg) translateY(2px)}50%{transform:rotate(5deg) translateY(4px)}}
+@keyframes boneSleep{0%,100%{transform:rotate(2deg) scale(1,1)}50%{transform:rotate(3deg) scale(1.02,.98)}}
+@keyframes boneTalk{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.35)}}

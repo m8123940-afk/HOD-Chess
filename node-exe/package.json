@@ -1,0 +1,2 @@
+{ "name": "hod", "version": "5.6.2", "main": "hod.js", "bin": "hod.js",
+  "pkg": { "assets": ["site/**/*"], "targets": ["node18-win-x64"], "outputPath": "dist" } }
