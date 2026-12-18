@@ -160,7 +160,7 @@ ANDROID (APK)
    Чтобы входили все, нажмите «Publish app».
 4. «Credentials» → «Create credentials» → «OAuth client ID» → тип «Web application».
    В «Authorized JavaScript origins» добавьте: https://m8123940-afk.github.io
-   (и http://localhost:8080 для проверки на компьютере). Redirect URI не нужен.
+   (и http://localhost:47123 для Windows-версии HOD.exe; http://localhost:8080 — для проверки на компьютере). Redirect URI не нужен.
 5. Скопируйте Client ID (оканчивается на .apps.googleusercontent.com) и вставьте в js/config.js:
    export const GOOGLE_CLIENT_ID = 'ваш-id.apps.googleusercontent.com';
 6. Загрузите обновлённые файлы на GitHub. Кнопка «Продолжить с Google» заработает.
