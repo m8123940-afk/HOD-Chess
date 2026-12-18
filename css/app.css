@@ -605,3 +605,8 @@ html.board-coral{--sq-l:#f6e2cf;--sq-d:#d07f6b}
 @media (min-width:700px){.feedback .fi{flex-wrap:wrap}.feedback .learn-btn{order:3;flex-basis:100%}}
 .arrows .ar.u{animation:none;opacity:.8}
 .chat-log .msg .mascot{flex-shrink:0;width:48px;height:53px}
+
+.side-dl{margin-top:auto;display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;border:2px solid var(--green);color:var(--green-d);text-decoration:none;font-weight:800;text-transform:uppercase;letter-spacing:.5px;font-size:15px;justify-content:center}
+.side-dl:hover{background:var(--green-l)}.side-dl .ni{font-size:24px}
+@media (min-width:700px) and (max-width:1099px){.side-dl .lbl{display:none}}
+.dl-mobile.dl-card{background:var(--green-l);border-color:var(--green)}

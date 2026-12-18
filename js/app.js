@@ -67,6 +67,7 @@ function shell() {
     <nav class="sidebar">
       <div class="logo">${LOGO}<span class="word">ХОД</span></div>
       ${TABS.map(t => `<button data-tab="${t.id}">${icon(t.ic, 32)}<span class="lbl">${t.label}</span></button>`).join('')}
+      ${installLink() ? `<a class="side-dl" href="download/" target="_blank" rel="noopener" title="Скачать приложение"><span class="ni">📲</span><span class="lbl">Скачать</span></a>` : ''}
     </nav>
     <div class="main">
       <div class="center">
@@ -135,8 +136,13 @@ function rightCol() {
     ${installCard()}
     <p class="muted" style="font-size:12px;text-align:center">ХОД — бесплатно и без подписок</p>`;
 }
+function installLink() { try { return !(window.Capacitor || matchMedia('(display-mode: standalone)').matches); } catch { return true; } }
+function installBanner() {
+  if (!installLink()) return '';
+  return `<a class="side-card dl-card dl-mobile" href="download/" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit;margin-bottom:14px"><div class="row"><span style="font-size:30px">📲</span><div style="flex:1"><b>Скачать приложение</b><div class="muted" style="font-size:13px">Android, Windows, iPhone — с видео-инструкцией</div></div><span style="font-size:22px">›</span></div></a>`;
+}
 function installCard() {
-  try { if (window.Capacitor || matchMedia('(display-mode: standalone)').matches) return ''; } catch {}
+  if (!installLink()) return '';
   return `<a class="side-card dl-card" href="download/" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit"><div class="row"><span style="font-size:30px">📲</span><div style="flex:1"><b>Скачать приложение</b><div class="muted" style="font-size:13px">Для Android и Windows — с видео-инструкцией</div></div></div></a>`;
 }
 export const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
@@ -204,6 +210,7 @@ function renderHome(v) {
   wrap.appendChild(el(`<div style="text-align:center;padding:30px 0 10px;color:var(--text3)">${mascotSVG('proud', { size: 110 })}<p>Ты дошёл до конца пути — тренируйся в «Укрепить» и играй онлайн!</p></div>`));
   const hi = el(`<button class="card row" style="width:100%;text-align:left;margin-bottom:14px;gap:12px">${mascotSVG('wave', { size: 64 })}<div style="flex:1"><b>${greeting()}</b><div class="muted" style="font-size:14px">Нажми, чтобы поговорить с Хопом</div></div>${icon('chat')}</button>`);
   hi.onclick = () => { sfx.tap(); openChat({ onGo: go }); }; wrap.prepend(hi);
+  if (matchMedia('(max-width:1099px)').matches && installLink()) hi.insertAdjacentHTML('afterend', installBanner());
   document.addEventListener('click', hidePop, { once: true });
   // кнопка «к текущему уроку»
   const btn = el(`<button class="to-current off" aria-label="К текущему уроку">${icon('down')}</button>`);
@@ -312,7 +319,7 @@ function renderPractice(v) {
       <button class="tile" style="--c:var(--orange);--cd:var(--orange-d)" data-k="tactics"><div class="ti">${icon('knight', 30).replace('currentColor', '#fff')}</div><b>Тактика</b><span>Вилки, висячие фигуры</span></button>
       <button class="tile" style="--c:var(--pink);--cd:var(--pink-d)" data-k="mix"><div class="ti">${icon('star', 30).replace('currentColor', '#fff')}</div><b>Микс</b><span>Всё вперемешку</span></button>
     </div>
-    <div class="mobile-quests">${questsCard()}${weeklyQuestsHTML()}${monthCard()}</div>
+    <div class="mobile-quests">${installBanner()}${questsCard()}${weeklyQuestsHTML()}${monthCard()}</div>
     <div class="card row">${mascotSVG('think', { size: 90 })}<div><b>Твой рейтинг в задачах: ${S().puzzleRating}</b><p class="muted" style="margin:6px 0 0">Задачи подбираются под этот рейтинг. Решено: ${S().stats.puzzles}, верно: ${S().stats.correct}.</p></div></div>
   </div>`);
   v.appendChild(p); bindClaim(p); bindWeeklyQuests(p, () => go('practice'));
@@ -405,6 +412,7 @@ function renderProfile(v) {
     </div>
     <div class="cap">Цвет тренера Хопа</div>
     <div class="card hop-colors">${HOP_COLORS.map(([k, t, c]) => `<button class="hc ${hopColor() === k ? 'on' : ''}" data-hc="${k}" title="${t}" style="--c:${c.body}"><i></i><span>${t}</span></button>`).join('')}</div>
+    ${installLink() ? `<div class="cap">Приложение</div><a class="card row" style="gap:12px;text-decoration:none;color:inherit" href="download/" target="_blank" rel="noopener"><span style="font-size:28px">📲</span><div style="flex:1"><b>Скачать приложение</b><div class="muted" style="font-size:13px">Android, Windows, iPhone — с видео-инструкцией</div></div><span style="font-size:22px">›</span></a>` : ''}
     <div class="cap">Напоминание</div>
     <div class="card row" style="gap:12px"><span style="font-size:28px">⏰</span><div style="flex:1"><b>Напоминать о занятиях</b><div class="muted" style="font-size:13px">${window.Capacitor ? 'Каждый день в выбранное время' : 'В браузере — пока ХОД открыт (в Android-приложении — всегда)'}</div></div><input type="time" data-remind value="${s.settings.remind || ''}" class="time-in"></div>
     <div class="cap">Синхронизация между устройствами</div>
