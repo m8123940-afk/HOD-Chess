@@ -1,4 +1,5 @@
 import { PRACTICUM_MODULE } from './course3.js';
+import { TACTICS2_MODULE } from './course4.js';
 // Учебный курс ХОД. Шаги уроков:
 //  say    — объяснение персонажа с доской
 //  tap    — нажать на нужное поле
@@ -206,7 +207,7 @@ function puzzleLessons(prefix, list, per, title) {
   for (let i = 0; i * per < list.length && out.length < 6; i++) {
     const chunk = list.slice(i * per, i * per + per); if (chunk.length < per / 2) break;
     const lo = chunk[0].r - 60, hi = chunk[chunk.length - 1].r + 60;
-    out.push({ id: `${prefix}-${i + 1}`, title: `${title} ${i + 1}`, steps: chunk.map(() => ({ t: 'line', pool: { th, lo, hi } })) });
+    out.push({ id: `${prefix}-${i + 1}`, title: `${title} ${i + 1}`, steps: chunk.map(p => ({ t: 'line', pid: p.id })) }); // конкретные задачи: в разных уроках они не повторяются
   } return out;
 }
 const byTheme = (...th) => PUZZLES.filter(p => th.includes(p.theme)).sort((a, b) => a.r - b.r);
@@ -329,8 +330,10 @@ const M5 = {
   ] };
 
 const MOPEN = { id: 'm-open', title: 'Энциклопедия дебютов', color: 'purple', units: OPENING_GROUPS.map(g => ({ id: 'u-' + g.id, title: g.title, mascot: g.mascot, guide: g.guide,
-  lessons: openLessons(g.lines.map(([title, san, text, orient], i) => ({ id: `l-${g.id}-${i + 1}`, title, moves: sanLine(san), text, orient }))) })) };
-export const COURSE = [M1, M2, M3, PRACTICUM_MODULE, M4, MOPEN, M5, STRATEGY_MODULE].map(m => ({ ...m, units: m.units.filter(u => u.lessons.length) }));
+  lessons: pairUp(openLessons(g.lines.map(([title, san, text, orient], i) => ({ id: `l-${g.id}-${i + 1}`, title, moves: sanLine(san), text, orient })))) })) };
+// уплотнение: две дебютные линии в одном уроке вместо одной
+function pairUp(ls) { const out = []; for (let i = 0; i < ls.length; i += 2) { const a = ls[i], b = ls[i + 1]; out.push(b ? { id: a.id, title: `${a.title} · ${b.title}`, steps: [...a.steps, ...b.steps] } : a); } return out; }
+export const COURSE = [M1, M2, M3, TACTICS2_MODULE, PRACTICUM_MODULE, M4, MOPEN, M5, STRATEGY_MODULE].map(m => ({ ...m, units: m.units.filter(u => u.lessons.length) }));
 export const COLORS = { green: ['#58cc02', '#58a700'], purple: ['#ce82ff', '#a568cc'], blue: ['#1cb0f6', '#1899d6'], pink: ['#e66fd2', '#c24fae'], orange: ['#ff9600', '#e08600'], teal: ['#00c2a0', '#009b80'] };
 // Плоский список узлов пути
 export function flatNodes() {

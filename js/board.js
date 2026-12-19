@@ -1,6 +1,9 @@
 // Шахматная доска: клетки создаются один раз, фигуры анимируются по разнице позиций.
 const FILES = 'abcdefgh';
-export const PIECE_URL = (p) => `assets/pieces/cburnett/${p}.svg`;
+// Наборы фигур (все — со свободными лицензиями, см. licenses/PIECES.txt)
+export const PIECE_SETS = [['cburnett', 'Классика'], ['merida', 'Мерида'], ['chessnut', 'Chessnut'], ['celtic', 'Кельтские'], ['fantasy', 'Фэнтези'], ['spatial', 'Объёмные'], ['papercut', 'Бумага'], ['mpchess', 'Строгие'], ['totoy', 'Минимал'], ['rhosgfx', 'Деревянные']];
+export const BOARD_PIECES = { set: 'cburnett' };
+export const PIECE_URL = (p) => `assets/pieces/${BOARD_PIECES.set}/${p}.svg`;
 export function fenToMap(fen) {
   const map = {}; const rows = fen.split(' ')[0].split('/');
   rows.forEach((row, ri) => { let f = 0; for (const ch of row) { if (/\d/.test(ch)) f += +ch; else { const color = ch === ch.toUpperCase() ? 'w' : 'b'; map[FILES[f] + (8 - ri)] = color + ch.toUpperCase(); f++; } } });
@@ -135,14 +138,15 @@ export class Board {
       const ds = pm ? this.preDests(sq) : (this.dests ? this.dests(sq) : []);
       if (this.map[sq] && ds.length) {
         this.select(sq, pm ? ds : null); const e = this.pcs[sq];
-        if (e) { drag = { e, from: sq, x0: ev.clientX, y0: ev.clientY, moved: false }; this.el.setPointerCapture(ev.pointerId); }
+        if (e) { drag = { e, from: sq, x0: ev.clientX, y0: ev.clientY, moved: false, touch: ev.pointerType !== 'mouse' }; e.classList.add('lift'); this.el.setPointerCapture(ev.pointerId); }
       } else { if (this.sel) this.deselect(); else if (pm && this.pre.length) this.clearPremoves(); if (this.map[sq] && this.onBadPick && !pm) this.onBadPick(sq); }
     });
     this.el.addEventListener('pointermove', (ev) => {
       if (!drag) return; const dx = ev.clientX - drag.x0, dy = ev.clientY - drag.y0;
-      if (!drag.moved && Math.hypot(dx, dy) < 4) return; drag.moved = true; drag.e.classList.add('drag');
+      if (!drag.moved && Math.hypot(dx, dy) < 4) return; drag.moved = true; drag.e.classList.add('drag'); drag.e.classList.toggle('touch', drag.touch);
       const r = this.el.getBoundingClientRect(), w = r.width / 8;
-      drag.e.style.transform = `translate(${ev.clientX - r.left - w / 2}px,${ev.clientY - r.top - w / 2}px)`; // центр фигуры — под пальцем/курсором
+      // как на chess.com: фигура заметно увеличивается; на телефоне ещё и поднимается над пальцем, чтобы её было видно
+      drag.e.style.transform = `translate(${ev.clientX - r.left - w / 2}px,${ev.clientY - r.top - w / 2 - (drag.touch ? w * .85 : 0)}px)`;
       const h = this.sqAt(ev.clientX, ev.clientY); if (h !== drag.hov) { if (drag.hov) this.sqEl[drag.hov]?.classList.remove('hov'); drag.hov = h; if (h) this.sqEl[h]?.classList.add('hov'); }
     });
     const end = (ev) => {
@@ -152,7 +156,7 @@ export class Board {
         else if (to) { const i = this.userSq.findIndex(x => x === to); if (i >= 0) this.userSq.splice(i, 1); else this.userSq.push(to); }
         rStart = null; this.drawArrows(); return;
       }
-      if (!drag) return; const d = drag; drag = null; d.e.classList.remove('drag'); if (d.hov) this.sqEl[d.hov]?.classList.remove('hov');
+      if (!drag) return; const d = drag; drag = null; d.e.classList.remove('drag', 'lift', 'touch'); if (d.hov) this.sqEl[d.hov]?.classList.remove('hov');
       if (!d.moved) return; const to = this.sqAt(ev.clientX, ev.clientY);
       if (to && to !== d.from && (this.curDests || []).includes(to)) { this.place(d.e, to); this.deselect(); this.finishMove(d.from, to, true); }
       else { this.place(d.e, d.from); }

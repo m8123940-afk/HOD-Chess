@@ -15,14 +15,16 @@ function init() {
 }
 function run(cmds, fen) {
   const job = queue.then(() => init()).then(() => new Promise((res) => {
-    let last = null; const stm = fen.split(' ')[1];
+    let last = null, second = null; const stm = fen.split(' ')[1];
     worker.onmessage = (e) => {
       const s = String(e.data);
-      if (s.startsWith('info') && s.includes(' pv ') && !/lowerbound|upperbound/.test(s) && (!/multipv/.test(s) || / multipv 1 /.test(s))) {
+      if (s.startsWith('info') && s.includes(' pv ') && !/lowerbound|upperbound/.test(s)) {
+        const mpv = +((s.match(/ multipv (\d+)/) || [])[1] || 1);
         const m = s.match(/score (cp|mate) (-?\d+)/); const d = +((s.match(/ depth (\d+)/) || [])[1] || 0);
-        if (m) { let v = m[1] === 'mate' ? { mate: +m[2] } : { cp: +m[2] }; if (stm === 'b') v = v.mate !== undefined ? { mate: -v.mate } : { cp: -v.cp }; last = { ...v, depth: d, pv: s.split(' pv ')[1].trim().split(' ') }; }
+        if (m && mpv <= 2) { let v = m[1] === 'mate' ? { mate: +m[2] } : { cp: +m[2] }; if (stm === 'b') v = v.mate !== undefined ? { mate: -v.mate } : { cp: -v.cp };
+          const o = { ...v, depth: d, pv: s.split(' pv ')[1].trim().split(' ') }; if (mpv === 1) last = o; else second = o; }
       }
-      if (s.startsWith('bestmove')) res({ move: s.split(' ')[1], score: last, eval: last });
+      if (s.startsWith('bestmove')) res({ move: s.split(' ')[1], score: last, eval: last, second });
     };
     cmds.forEach(c => worker.postMessage(c));
   }));
@@ -34,9 +36,10 @@ export function bestMove(fen, { skill = 20, movetime = 600, depth = null } = {})
   return run([`setoption name Skill Level value ${skill}`, 'setoption name MultiPV value 1', 'position fen ' + fen, depth ? `go depth ${depth}` : `go movetime ${movetime}`], fen);
 }
 // Анализ позиции: всегда полная сила. Возвращает {cp|mate (за белых), depth, pv, move}
-export async function analyse(fen, { depth = 14 } = {}) {
-  const r = await run(['setoption name Skill Level value 20', 'setoption name MultiPV value 1', 'position fen ' + fen, `go depth ${depth}`], fen);
-  return { ...(r.eval || { cp: 0 }), move: r.move };
+// multipv=2 — ещё и второй лучший ход (нужен, чтобы находить «единственные» ходы); movetime — потолок по времени
+export async function analyse(fen, { depth = 14, multipv = 1, movetime = 0 } = {}) {
+  const r = await run(['setoption name Skill Level value 20', `setoption name MultiPV value ${multipv}`, 'position fen ' + fen, `go depth ${depth}${movetime ? ' movetime ' + movetime : ''}`], fen);
+  return { ...(r.eval || { cp: 0 }), move: r.move, second: r.second || null };
 }
 export function newGame() { return init().then(() => worker.postMessage('ucinewgame')); }
 export const engineAvailable = () => init().then(() => true, () => false);

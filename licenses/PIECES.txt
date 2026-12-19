@@ -1,0 +1,9 @@
+Наборы фигур взяты из репозитория Lichess (github.com/lichess-org/lila, public/piece), лицензии по lila/COPYING.md:
+cburnett — Colin M.L. Burnett — GPLv2+
+merida — Armando Hernandez Marroquin — GPLv2+
+chessnut — Alexis Luengas — Apache 2.0
+fantasy, spatial, celtic — Maurizio Monge (github.com/maurimo/chess-art) — MIT
+mpchess — Maxime Chupin — GPLv3+
+papercut — Nikolay Anzarov — CC BY 4.0
+totoy — Kosal Sen — CC BY 4.0
+rhosgfx — RhosGFX — CC0 1.0

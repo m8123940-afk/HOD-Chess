@@ -15,7 +15,7 @@ import { pickLine } from './hop.js';
 import { speak, stopSpeak } from './voice.js';
 
 const PRAISE = ['Отлично!', 'Великолепно!', 'Так держать!', 'Точно!', 'Супер!', 'Блестяще!', 'В яблочко!'];
-const THEME_TEXT = { ladder: 'Мат двумя ладьями («лесенка») в один ход', qmate: 'Поставь мат ферзём в один ход', disc: 'Вскрытый шах: выиграй ферзя', mine: 'Найди ход лучше, чем в партии', mate1: 'Поставь мат в один ход', mate2: 'Поставь мат в два хода', hanging: 'Забери незащищённую фигуру', capture: 'Выиграй материал', fork: 'Найди двойной удар', check: 'Найди сильный шах', tactic: 'Найди лучший ход', promotion: 'Найди лучший ход' };
+const THEME_TEXT = { 'm-fork': 'Найди вилку', 'm-pin': 'Свяжи фигуру и выиграй материал', 'm-skewer': 'Найди сквозной удар (рентген)', 'm-discovered': 'Найди вскрытое нападение', 'm-doublecheck': 'Найди двойной шах', 'm-defender': 'Убери защитника', 'm-backrank': 'Мат на последней горизонтали', 'm-smothered': 'Спёртый мат', 'm-sacrifice': 'Найди блестящую жертву!', 'm-mate3': 'Поставь мат в 3 хода', ladder: 'Мат двумя ладьями («лесенка») в один ход', qmate: 'Поставь мат ферзём в один ход', disc: 'Вскрытый шах: выиграй ферзя', mine: 'Найди ход лучше, чем в партии', mate1: 'Поставь мат в один ход', mate2: 'Поставь мат в два хода', hanging: 'Забери незащищённую фигуру', capture: 'Выиграй материал', fork: 'Найди двойной удар', check: 'Найди сильный шах', tactic: 'Найди лучший ход', promotion: 'Найди лучший ход' };
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 
 export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onDone, learnFor = null }) {
@@ -130,7 +130,7 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
     let hint = false;
     b.onSquare = (sq) => {
       if (st.a.includes(sq)) { b.flash(sq, true); b.enabled = false; finishStep(item, hint ? 'uns' : 'ok', st.why); }
-      else { b.flash(sq, false); sfx.wrong(); b.enabled = false; b.setMarks({ target: st.a }); finishStep(item, 'err', `Правильно: <b>${st.a.join(' или ')}</b>. ${st.why || ''}`); }
+      else { b.flash(sq, false); sfx.wrong(); b.enabled = false; b.setMarks({ target: st.a }); finishStep(item, 'err', st.a.length > 4 ? `Правильные клетки подсвечены на доске. ${st.why || ''}` : `Правильно: <b>${st.a.join(' или ')}</b>. ${st.why || ''}`); }
       return true;
     };
     hintBtn(() => { hint = true; b.setMarks({ hint: [st.a[0][0] + '1', st.a[0][0] + '8'] }); });
@@ -249,7 +249,7 @@ export function openLesson({ title, steps, mode = 'lesson', lessonId = null, onD
     } else if (item.pz.theme !== 'mine') item.pz = randomVariant(PUZZLE_BY_ID[item.pz.id] || item.pz);
     const p = item.pz; if (!p) return finishStep(item, 'ok'); item.t0 = Date.now();
     const side = p.fen.split(' ')[1];
-    prompt(`${p.chk ? '<span style="color:var(--red)">Тебе шах!</span> ' + (p.theme.startsWith('mate') ? THEME_TEXT[p.theme] : 'Найди лучший ответ') : (THEME_TEXT[p.theme] || 'Найди лучший ход')} <span class="muted">· ход ${side === 'w' ? 'белых' : 'чёрных'}</span>`);
+    prompt(`${item.st.q && !p.chk ? item.st.q : p.chk ? '<span style="color:var(--red)">Тебе шах!</span> ' + (p.theme.startsWith('mate') ? THEME_TEXT[p.theme] : 'Найди лучший ответ') : (p.sac && !THEME_TEXT[p.theme] ? THEME_TEXT['m-sacrifice'] : (THEME_TEXT[p.theme] || 'Найди лучший ход'))} <span class="muted">· ход ${side === 'w' ? 'белых' : 'чёрных'}</span>`);
     const g = playable(p.fen, side); inner.appendChild(g.wrap);
     if (p.theme === 'mine') inner.appendChild(el(`<div class="speech">${mascotSVG('think', { size: 52 })}<div class="bubble" style="font-size:14px">Партия против <b>${p.vs}</b> (${p.date}). Ты сыграл <b>${p.played}</b> — это стоило тебе позиции.</div></div>`));
     inner.appendChild(el(counters()));

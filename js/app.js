@@ -16,8 +16,10 @@ import { renderEndgames, openTraps } from './endgames.js';
 import { startSocial, weeklyQuestsHTML, bindWeeklyQuests, setReminder, syncUp, syncDown, setSyncCred, rememberCred, forgetCred, syncNow } from './social.js';
 import { openAnalysis } from './analysis.js';
 import { openChat, pickLine, greeting } from './hop.js';
-import { BOARD_PREFS } from './board.js';
-import { renderLinked, trainMine } from './linked.js';
+import { BOARD_PREFS, BOARD_PIECES, PIECE_SETS } from './board.js';
+import { COACHES } from './coaches.js';
+import { PUSH_SERVER } from './config.js';
+import { renderLinked, trainMine, openPgnImport } from './linked.js';
 import { renderRace, handleRaceHash } from './race.js';
 import { showWelcome, showLogin, showRegister } from './auth.js';
 import { setVoiceCfg, voices, speak, ttsAvailable } from './voice.js';
@@ -56,7 +58,7 @@ export function applyTheme() {
   h.toggle('dark', !!st.dark); h.toggle('no-coords', !st.coords); h.toggle('no-dots', !st.dots); h.toggle('no-motion', !st.motion);
   h.toggle('fast', st.speed === 'fast'); h.toggle('slow', st.speed === 'slow');
   const bt = BOARD_THEMES.find(x => x[0] === st.board) || BOARD_THEMES[0]; document.documentElement.style.setProperty('--sq-l', bt[2]); document.documentElement.style.setProperty('--sq-d', bt[3]);
-  setSound(st.sound); BOARD_PREFS.autoQueen = !!st.autoQueen; window.__hodHaptics = st.haptics !== false;
+  setSound(st.sound); BOARD_PREFS.autoQueen = !!st.autoQueen; BOARD_PIECES.set = PIECE_SETS.some(x => x[0] === st.pieces) ? st.pieces : 'cburnett'; window.__hodHaptics = st.haptics !== false;
   setVoiceCfg({ on: !!st.voice, voice: st.voiceName, rate: +st.voiceRate || 1 });
 }
 
@@ -307,8 +309,8 @@ function renderPractice(v) {
       <div class="ti">${icon('practice', 34).replace(/#1cb0f6|#1899d6/g, '#fff')}</div>
       <div style="flex:1"><b>Режим повторения</b><br><span>${due ? `${due} ${plural(due, 'задание', 'задания', 'заданий')} на повторение + задачи по твоему рейтингу` : 'Задачи по твоему рейтингу. Ошибки из уроков будут возвращаться сюда.'}</span></div>
     </div>
-    <button class="tile big" style="--c:var(--orange);--cd:var(--orange-d)" data-x="linked"><div class="ti">${icon('analysis').replace('currentColor', '#fff')}</div><div style="flex:1"><b>Мои партии с Chess.com / Lichess</b><br><span>${S().linked ? `@${S().linked.user} · личных задач: ${(S().myPuzzles || []).length}` : 'Подключи ник — найдём твои ошибки и слабые стороны'}</span></div></button>
     ${(S().myPuzzles || []).length ? `<button class="tile big" style="--c:var(--red);--cd:var(--red-d)" data-x="mine"><div class="ti">${icon('target', 30).replace('currentColor', '#fff')}</div><div><b>Тренировать мои ошибки</b><br><span>${S().myPuzzles.length} позиций из твоих партий</span></div></button>` : ''}
+    <button class="tile big" style="--c:var(--green);--cd:var(--green-d)" data-x="openlab"><div class="ti">📖</div><div style="flex:1"><b>Дебюты и гамбиты</b><br><span>Любой из ~3900 дебютов: смотри, учи по памяти, повторяй${(S().openRep || []).length ? ` · в репертуаре: ${S().openRep.length}` : ''}</span></div></button>
     <button class="tile big" style="--c:var(--purple);--cd:var(--purple-d)" data-x="race"><div class="ti">${icon('bolt', 30)}</div><div><b>Гонка задач</b><br><span>Реши как можно больше за 3 минуты — и вызови друга</span></div></button>
     <div class="tiles">
       <button class="tile" style="--c:var(--blue);--cd:var(--blue-d)" data-x="endgames"><div class="ti">♔</div><b>Эндшпили</b><span>Мат ладьёй, Лусена, квадрат</span></button>
@@ -323,7 +325,7 @@ function renderPractice(v) {
     <div class="card row">${mascotSVG('think', { size: 90 })}<div><b>Твой рейтинг в задачах: ${S().puzzleRating}</b><p class="muted" style="margin:6px 0 0">Задачи подбираются под этот рейтинг. Решено: ${S().stats.puzzles}, верно: ${S().stats.correct}.</p></div></div>
   </div>`);
   v.appendChild(p); bindClaim(p); bindWeeklyQuests(p, () => go('practice'));
-  p.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { sfx.tap(); const x = b.dataset.x; if (x === 'mine') return trainMine(); if (x === 'traps') return openTraps(go); if (x === 'endgames') return go('endgames'); v.innerHTML = ''; if (x === 'linked') renderLinked(v, { back: () => go('practice') }); else renderRace(v, { back: () => go('practice') }); });
+  p.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { sfx.tap(); const x = b.dataset.x; if (x === 'mine') return trainMine(); if (x === 'traps') return openTraps(go); if (x === 'endgames') return go('endgames'); v.innerHTML = ''; if (x === 'openlab') return import('./openlab.js').then(m => m.renderOpenLab(v, { back: () => go('practice') })); if (x === 'linked') renderLinked(v, { back: () => go('practice') }); else renderRace(v, { back: () => go('practice') }); });
   p.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     sfx.tap(); unlockAudio(); const k = b.dataset.k; const prev = store.streak();
     const titles = { motifs: 'Мотивы', review: 'Укрепить', mate1: 'Мат в 1', mate2: 'Мат в 2', tactics: 'Тактика', mix: 'Микс' };
@@ -388,6 +390,7 @@ function renderProfile(v) {
     <div class="cap">Медали</div>
     <div class="medals">${MEDALS.map(m => `<div class="medal ${m.ok(s) ? '' : 'locked'}">${medalSVG(m, !m.ok(s))}<span>${m.t}</span></div>`).join('')}</div>
     <div class="cap">Мои партии</div>
+    <div class="row" style="gap:10px;margin-bottom:10px"><button class="btn orange" style="flex:1" data-a="linked">${icon('analysis')} Chess.com / Lichess</button><button class="btn gray" style="flex:1" data-a="pgn">📋 Разбор по PGN</button></div>
     ${games.length ? `<div class="card" style="padding:4px 16px">${games.map((g, i) => `<div class="list-item"><div style="flex:1"><b>${g.white} — ${g.black}</b><div class="muted" style="font-size:13px">${g.date} · ${g.result || '…'} · ${Math.ceil(g.moves.length / 2)} ходов</div></div><button class="btn sm blue" data-an="${i}">${icon('analysis')} Анализ</button></div>`).join('')}</div>` : '<p class="muted" style="margin:0">Сыграй с Хопом или с другом — партии появятся здесь, и их можно будет разобрать с движком.</p>'}
     <div class="cap">Настройки</div>
     <div class="card" style="padding:4px 18px">
@@ -395,6 +398,7 @@ function renderProfile(v) {
       ${sw('haptics', 'Вибрация', icon('bolt', 24))}
       ${sw('dark', 'Тёмная тема', icon('moon'))}
       ${sw('motion', 'Анимации', icon('star', 24))}
+      ${sel('coach', 'Тренер в разборе партий', '🎓', COACHES.map(c => [c.id, c.name]))}
       ${sw('hopTalk', 'Реплики Хопа в уроках', icon('chat'))}
       ${sw('voice', 'Озвучка Хопа (голос)', icon('sound'))}
       ${sel('voiceName', 'Голос', icon('chat'), [['', 'Автоматически'], ...voices().map(x => [x.name, x.name.replace(/Microsoft |Google /, '').slice(0, 22)])])}
@@ -405,6 +409,8 @@ function renderProfile(v) {
     <div class="cap">Доска</div>
     <div class="card" style="padding:4px 18px">
       ${sel('board', 'Тема доски', icon('play', 24), boards)}
+      ${sel('pieces', 'Фигуры', '♞', PIECE_SETS)}
+      <div class="piece-prev">${['wK', 'wQ', 'wN', 'bK', 'bQ', 'bN'].map(x => `<img src="assets/pieces/${s.settings.pieces || 'cburnett'}/${x}.svg" alt="">`).join('')}</div>
       ${sel('speed', 'Скорость анимации фигур', icon('next'), [['fast', 'Быстро'], ['normal', 'Обычно'], ['slow', 'Медленно']])}
       ${sw('coords', 'Координаты на доске', icon('target', 24))}
       ${sw('dots', 'Показывать возможные ходы', icon('check', 24))}
@@ -412,9 +418,11 @@ function renderProfile(v) {
     </div>
     <div class="cap">Цвет тренера Хопа</div>
     <div class="card hop-colors">${HOP_COLORS.map(([k, t, c]) => `<button class="hc ${hopColor() === k ? 'on' : ''}" data-hc="${k}" title="${t}" style="--c:${c.body}"><i></i><span>${t}</span></button>`).join('')}</div>
+    <div class="cap">Для детей</div>
+    <button class="card kids-entry" data-a="kids" style="width:100%;border:2px solid var(--line);font:inherit;color:inherit;cursor:pointer;text-align:left"><span style="font-size:34px">🧸</span><div style="flex:1"><b>ХОД КИДС · 3–7 лет</b><div class="muted" style="font-size:13px">Игры с фигурами, голос, наклейки. Без онлайна. Выход — через родительский замок.</div></div><span class="btn sm orange">Включить</span></button>
     ${installLink() ? `<div class="cap">Приложение</div><a class="card row" style="gap:12px;text-decoration:none;color:inherit" href="download/" target="_blank" rel="noopener"><span style="font-size:28px">📲</span><div style="flex:1"><b>Скачать приложение</b><div class="muted" style="font-size:13px">Android, Windows, iPhone — с видео-инструкцией</div></div><span style="font-size:22px">›</span></a>` : ''}
     <div class="cap">Напоминание</div>
-    <div class="card row" style="gap:12px"><span style="font-size:28px">⏰</span><div style="flex:1"><b>Напоминать о занятиях</b><div class="muted" style="font-size:13px">${window.Capacitor ? 'Каждый день в выбранное время' : 'В браузере — пока ХОД открыт (в Android-приложении — всегда)'}</div></div><input type="time" data-remind value="${s.settings.remind || ''}" class="time-in"></div>
+    <div class="card row" style="gap:12px"><span style="font-size:28px">⏰</span><div style="flex:1"><b>Напоминать о занятиях</b><div class="muted" style="font-size:13px">${window.Capacitor || PUSH_SERVER ? 'Каждый день в выбранное время — даже если ХОД закрыт' : 'Пока ХОД открыт; в установленном ХОД на Android — и в фоне'}</div></div><input type="time" data-remind value="${s.settings.remind || ''}" class="time-in"></div>
     <div class="cap">Синхронизация между устройствами</div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       ${(store.activeAccount() || {}).google ? `<div class="row" style="gap:10px"><span style="font-size:24px">✅</span><div style="flex:1"><b>Google: ${(store.activeAccount().google.email || '')}</b><div class="muted" style="font-size:13px">Прогресс автоматически сохраняется в твоём Google Drive</div></div><button class="btn sm gray" data-a="g-sync">Синхр.</button></div>` : `<button class="btn-google" data-a="g-link"><span>Привязать Google — синхронизация без PIN</span></button><div class="or"><span>или через логин и PIN</span></div>`}
@@ -433,16 +441,19 @@ function renderProfile(v) {
     <button class="btn gray wide" data-a="logout">Выйти</button>
     <button class="btn gray wide" style="--fg:var(--red)" data-a="reset">Сбросить прогресс</button>
     <button class="btn gray wide" style="--fg:var(--red)" data-a="delacc">Удалить профиль</button>
-    <p class="muted" style="font-size:12px;text-align:center">ХОД 5.2 · фигуры cburnett (Lichess, GPLv2+) · движок Stockfish 17.1 (GPLv3)</p>
+    <p class="muted" style="font-size:12px;text-align:center">ХОД 5.7 · фигуры: cburnett, merida (GPLv2+), chessnut (Apache 2.0), celtic/fantasy/spatial (MIT), papercut/totoy (CC BY 4.0), mpchess (GPLv3), rhosgfx (CC0) · движок Stockfish 17.1 (GPLv3)</p>
   </div>`);
   v.appendChild(p);
   p.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k2 = b.dataset.set; s.settings[k2] = !s.settings[k2]; store.save(); applyTheme(); b.classList.toggle('on'); sfx.tap(); if (k2 === 'autoSync' && !s.settings.autoSync) forgetCred(); if (k2 === 'autoSync' && s.settings.autoSync) toast('Нажми «Сохранить в облако» с логином и PIN — дальше будет автоматически'); });
   p.querySelectorAll('[data-hc]').forEach(x => x.onclick = () => { sfx.tap(); setHopColor(x.dataset.hc); go('profile'); toast('Хоп сменил цвет! 🎨'); });
   $('[data-remind]', p).onchange = async (e) => { const ok = await setReminder(e.target.value); if (ok && e.target.value) toast(`Напомню в ${e.target.value} ⏰`); };
-  p.querySelectorAll('[data-sel]').forEach(x => x.onchange = (e) => { const k2 = x.dataset.sel; if (k2 === 'goal') s.goal = +e.target.value; else s.settings[k2] = e.target.value; store.save(); applyTheme(); renderChrome(); });
-  p.querySelectorAll('[data-an]').forEach(b => b.onclick = () => { const g = games[+b.dataset.an]; openAnalysis({ moves: g.moves, me: g.me, white: g.white, black: g.black }); });
+  p.querySelectorAll('[data-sel]').forEach(x => x.onchange = (e) => { const k2 = x.dataset.sel; if (k2 === 'goal') s.goal = +e.target.value; else s.settings[k2] = e.target.value; store.save(); applyTheme(); renderChrome(); if (k2 === 'pieces') { const pv = p.querySelector('.piece-prev'); if (pv) pv.querySelectorAll('img').forEach(im => { im.src = im.src.replace(/pieces\/[^/]+\//, 'pieces/' + e.target.value + '/'); }); } });
+  p.querySelectorAll('[data-an]').forEach(b => b.onclick = () => { const g = games[+b.dataset.an]; openAnalysis({ moves: g.moves, me: g.me, white: g.white, black: g.black, whiteElo: s.rating, blackElo: s.rating }); });
   p.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
     const a = b.dataset.a;
+    if (a === 'linked') { v.innerHTML = ''; return renderLinked(v, { back: () => go('profile') }); }
+    if (a === 'pgn') return openPgnImport();
+    if (a === 'kids') { const K = await import('./kids.js'); K.setKids(true); K.renderKids({ onExit: () => location.reload() }); return; }
     if (a === 'avatar') openAvatarEditor(() => go('profile'));
     if (a === 'switch') showLogin({});
     if (a === 'newacc' || a === 'logout') { store.logout(); location.reload(); }
@@ -595,8 +606,9 @@ async function boot() {
   if (!store.activeAccount()) { go('home'); showWelcome({ onStart: (o = {}) => runOnboarding({ onDone: () => o.skipRegister || store.activeAccount() ? location.reload() : showRegister({ onDone: () => location.reload() }) }) }); }
   else if (!S().onboarded) runOnboarding({ onDone: () => { go('home'); routeHash(); } }); else { go('home'); routeHash(); }
   window.addEventListener('hashchange', routeHash);
-  setTimeout(() => { if (store.activeAccount()) { autoConnect(); startSocial(); } }, 2500);
-  store.subscribe(() => { checkAchievements(); if (document.querySelector('.lesson,.onb')) return; renderChrome(); });
+  if (store.activeAccount() && S().kidsMode) import('./kids.js').then(K => K.renderKids({ onExit: () => location.reload() }));
+  setTimeout(() => { if (store.activeAccount() && !S().kidsMode) { autoConnect(); startSocial(); } }, 2500);
+  let naT = null; store.subscribe(() => { clearTimeout(naT); naT = setTimeout(() => import('./social.js').then(m => m.noteActivity()), 1500); checkAchievements(); if (document.querySelector('.lesson,.onb')) return; renderChrome(); });
   checkAchievements();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

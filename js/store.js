@@ -28,7 +28,7 @@ const defaults = () => ({
   days: {},          // 'YYYY-MM-DD' -> xp за день
   review: {},        // puzzleId -> {box, due, seen, wrong}
   stats: { lessons: 0, puzzles: 0, correct: 0, games: 0, wins: 0, perfect: 0 },
-  settings: { sound: true, dark: false, coords: true, dots: true, autoQueen: false, haptics: true, motion: true, hopTalk: true, speed: 'normal', board: 'brown', voice: true, voiceName: '', voiceRate: 1 },
+  settings: { sound: true, dark: false, coords: true, dots: true, autoQueen: false, haptics: true, motion: true, hopTalk: true, speed: 'normal', board: 'brown', pieces: 'cburnett', voice: true, voiceName: '', voiceRate: 1 },
   freeze: 1, frozen: {}, avatar: null, friends: [], cgames: [], games: [], owned: { board: ['brown'], av: [] }, boostUntil: 0, myId: null,
 });
 let S = load();

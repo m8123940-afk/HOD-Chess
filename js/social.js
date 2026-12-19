@@ -30,7 +30,7 @@ function watchFriends() {
     sub(P + 'p/' + f.i, (m) => {
       presence.set(f.i, m);
       const fr = (S().friends || []).find(x => x.i === f.i);
-      if (fr && m.n) { fr.n = m.n; if (m.a) fr.a = m.a; fr.r = m.r; fr.wx = m.x; fr.s = m.s; fr.or = m.r; fr.seen = m.ts; fr.wk = weekKey(); }
+      if (fr && m.n) { fr.n = m.n; if (m.a) fr.a = m.a; fr.r = m.r; fr.wx = m.x; fr.s = m.s; fr.or = m.r; fr.seen = m.ts; fr.wk = weekKey(); if (m.lg != null) fr.lg = m.lg; }
       presL.forEach(g => g(f.i, m));
     });
   }
@@ -69,7 +69,7 @@ export function friendsRatingHTML() {
   const s = S(); const fr = s.friends || [];
   if (!fr.length) return '';
   const rows = [{ n: s.name || 'Ты', a: s.avatar, r: onlineRating(), me: true, on: true }, ...fr.map(f => ({ n: f.n, a: f.a, r: f.or || f.r || 400, on: isOnline(f.i), i: f.i }))].sort((a, b) => b.r - a.r);
-  return `<div class="cap">Рейтинг онлайн среди друзей</div><div class="card" style="padding:4px 16px">${rows.map((r, i) => `<div class="list-item ${r.me ? 'me-row' : ''}"><b class="rank r${i + 1}">${i + 1}</b><span class="av-on">${avatarSVG(r.a, 40)}${r.on ? '<i class="on-dot"></i>' : ''}</span><b style="flex:1">${esc(r.n)}</b><span class="elo-pill">⚡ ${r.r}</span></div>`).join('')}</div>`;
+  return `<div class="cap">Рейтинг онлайн среди друзей</div><div class="card" style="padding:4px 16px">${rows.map((r, i) => `<div class="list-item ${r.me ? 'me-row' : ''}"><b class="rank r${i + 1}">${i + 1}</b><span class="av-on" ${r.i ? `data-fprof="${r.i}"` : ''}>${avatarSVG(r.a, 40)}${r.on ? '<i class="on-dot"></i>' : ''}</span><b style="flex:1">${esc(r.n)}</b><span class="elo-pill">⚡ ${r.r}</span></div>`).join('')}</div>`;
 }
 
 // ---------- лига с повышением и понижением ----------
@@ -94,7 +94,7 @@ function rivalXP(rv, wk, now = Date.now()) {
 }
 export function leagueTable(wk = weekKey(), now = Date.now()) {
   const s = S(); const tier = (s.league && s.league.tier) || 0;
-  const real = (s.friends || []).filter(f => f.wk === wk).slice(0, 5).map(f => ({ n: f.n, a: f.a, x: f.wx || 0, friend: true, on: isOnline(f.i) }));
+  const real = (s.friends || []).filter(f => f.wk === wk).slice(0, 5).map(f => ({ n: f.n, a: f.a, x: f.wx || 0, friend: true, on: isOnline(f.i), i: f.i }));
   const rows = [{ n: s.name || 'Ты', a: s.avatar, x: wk === weekKey() ? weekXP() : (s.league.lastXP || 0), me: true }, ...real, ...rivals(wk, tier, GROUP - 1 - real.length).map(rv => ({ n: rv.n, a: rv.a, x: rivalXP(rv, wk, now) }))];
   return rows.sort((a, b) => b.x - a.x || (a.me ? -1 : 1));
 }
@@ -121,7 +121,7 @@ export function leagueHTML() {
   <div class="card league">
     <div class="lg-head" style="--c:${tc}"><div class="lg-shield">${shield(tc)}</div><div><b>${tn} лига</b><div class="muted">Осталось ${left} дн. · топ-${UP} переходят выше, последние ${DOWN} — ниже</div></div></div>
     ${res && !res.seen ? `<div class="lg-res ${res.res}">${res.res === 'up' ? `🎉 Ты занял ${res.place}-е место и перешёл в ${TIERS[res.to][0]} лигу!` : res.res === 'down' ? `Ты занял ${res.place}-е место и опустился в ${TIERS[res.to][0]} лигу. Вернись наверх!` : `Прошлая неделя: ${res.place}-е место. Ты остался в лиге.`}${res.gems ? ` +${res.gems} 💎` : ''}</div>` : ''}
-    <div class="lg-list">${rows.map((r, i) => `${i === UP ? '<div class="lg-zone up">▲ Зона повышения</div>' : ''}${i === GROUP - DOWN && tier > 0 ? '<div class="lg-zone down">▼ Зона понижения</div>' : ''}<div class="list-item ${r.me ? 'me-row' : ''}"><b class="rank r${i + 1}">${i + 1}</b><span class="av-on">${avatarSVG(r.a, 36)}${r.on ? '<i class="on-dot"></i>' : ''}</span><span style="flex:1"><b>${esc(r.n)}</b>${r.friend ? ' <span class="tag">друг</span>' : ''}</span><span class="muted">${r.x} оп.</span></div>`).join('')}</div>
+    <div class="lg-list">${rows.map((r, i) => `${i === UP ? '<div class="lg-zone up">▲ Зона повышения</div>' : ''}${i === GROUP - DOWN && tier > 0 ? '<div class="lg-zone down">▼ Зона понижения</div>' : ''}<div class="list-item ${r.me ? 'me-row' : ''}"><b class="rank r${i + 1}">${i + 1}</b><span class="av-on" ${r.i ? `data-fprof="${r.i}"` : ''}>${avatarSVG(r.a, 36)}${r.on ? '<i class="on-dot"></i>' : ''}</span><span style="flex:1"><b>${esc(r.n)}</b>${r.friend ? ' <span class="tag">друг</span>' : ''}</span><span class="muted">${r.x} оп.</span></div>`).join('')}</div>
   </div>`;
 }
 export function markLeagueSeen() { const s = S(); if (s.league && s.league.result && !s.league.result.seen) { s.league.result.seen = true; store.save(); } }
@@ -169,11 +169,36 @@ export async function scheduleReminder() {
     const reg = await navigator.serviceWorker?.ready;
     if (t && reg && 'periodicSync' in reg) { const p = await navigator.permissions.query({ name: 'periodic-background-sync' }).catch(() => ({ state: 'denied' })); if (p.state === 'granted') await reg.periodicSync.register('hod-remind', { minInterval: 3 * 3600 * 1000 }); }
   } catch {}
+  pushSubscribe(t).catch(() => {});
   if (!t) return; // запасной вариант — пока вкладка открыта
   const [h, m] = t.split(':').map(Number); const at = new Date(); at.setHours(h, m, 0, 0); if (at < Date.now()) at.setDate(at.getDate() + 1);
   remTimer = setTimeout(() => { if (!store.todayXP()) notify('Хоп ждёт тебя! 🐴', 'Пять минут шахмат — и серия продолжается 🔥'); scheduleReminder(); }, Math.min(at - Date.now(), 2 ** 31 - 1));
 }
 
+// ---------- push через свой сервер (Cloudflare Worker): работает, даже когда ХОД закрыт ----------
+const b64u = (s) => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function pushSubscribe(t) {
+  const { PUSH_SERVER, VAPID_PUBLIC } = await import('./config.js');
+  if (!PUSH_SERVER || !VAPID_PUBLIC || !('PushManager' in window)) return;
+  const reg = await navigator.serviceWorker?.ready; if (!reg) return;
+  let sub = await reg.pushManager.getSubscription();
+  if (!t) { if (sub) { await fetch(PUSH_SERVER + '/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); } return; }
+  if (Notification.permission !== 'granted') return;
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUBLIC) });
+  await fetch(PUSH_SERVER + '/subscribe', { method: 'POST', body: JSON.stringify({ sub: sub.toJSON(), remind: t, tz: -new Date().getTimezoneOffset(), lastDay: store.todayXP() ? (Object.keys(S().days || {}).sort().pop() || '') : '' }) });
+}
+// после каждого занятия: обновить состояние для service worker и сообщить серверу «сегодня уже занимался»
+let seenDay = '';
+export async function noteActivity() {
+  try {
+    const s = S(); const d = Object.keys(s.days || {}).sort().pop() || '';
+    const c = await caches.open('hod-meta'); const old = await c.match('./__state').then(r => r ? r.json() : {}).catch(() => ({}));
+    await c.put('./__state', new Response(JSON.stringify({ ...old, remind: (s.settings && s.settings.remind) || '19:00', off: !(s.settings && s.settings.remind), lastDay: d, streak: store.streak() })));
+    if (!store.todayXP() || seenDay === d) return; seenDay = d;
+    const { PUSH_SERVER } = await import('./config.js'); const reg = await navigator.serviceWorker?.ready; const sub = PUSH_SERVER && reg && await reg.pushManager?.getSubscription();
+    if (sub) await fetch(PUSH_SERVER + '/seen', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint, day: d, streak: store.streak() }) });
+  } catch {}
+}
 // ---------- синхронизация профиля ----------
 // Копия профиля шифруется (AES-GCM, ключ из логина и PIN) и хранится на сервере как «закреплённое» сообщение.
 // Без логина и PIN прочитать её нельзя. На другом устройстве: войти тем же логином и PIN → «Загрузить из облака».

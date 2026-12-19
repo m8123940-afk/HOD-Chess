@@ -65,7 +65,7 @@ export function renderFriends(v, { go } = {}) {
     <button class="tile big" style="--c:var(--purple);--cd:var(--purple-d)" data-a="local"><div class="ti">${icon('play', 34)}</div><div><b>Вдвоём на одном устройстве</b><br><span>Передавайте телефон или играйте за ноутбуком</span></div></button>
     ${games.length ? `<div class="cap">Партии с друзьями</div><div class="card" style="padding:4px 16px">${games.map(g => { const ch = game('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'); g.moves.forEach(u => uciMove(ch, u)); const myC = g.w.i === myId() ? 'w' : 'b'; const opp = myC === 'w' ? g.b : g.w; const st = g.result ? 'Партия окончена' : !opp || !opp.i ? 'Ждём соперника' : ch.turn() === myC ? '<b style="color:var(--green)">Твой ход</b>' : 'Ход соперника'; return `<div class="list-item" data-g="${g.id}" style="cursor:pointer">${avatarSVG(opp && opp.a, 44)}<div style="flex:1"><b>${opp && opp.n || 'Приглашение'}</b><div class="muted" style="font-size:14px">${st} · ход ${Math.floor(g.moves.length / 2) + 1}</div></div>${icon('next')}</div>`; }).join('')}</div>` : ''}
     <div class="cap">Мои друзья (${fr.length})</div>
-    ${fr.length ? `<div class="card" style="padding:4px 16px">${fr.map(f => `<div class="list-item" data-fi="${f.i}"><span class="av-on">${avatarSVG(f.a, 48)}${SOC.isOnline(f.i) ? '<i class="on-dot"></i>' : ''}</span><div style="flex:1"><b>${f.n}</b>${SOC.isOnline(f.i) ? ' <span class="tag on">в сети</span>' : ''}<div class="muted" style="font-size:13px">${f.x != null ? `${f.x} опыта · серия ${f.s || 0} · рейтинг ${f.r || '—'}` : 'друг'}</div></div><button class="btn sm blue" data-on="${f.i}" title="Сыграть онлайн сейчас">Онлайн</button><button class="btn sm ghost" data-c="${f.i}" title="Партия по переписке">✉</button><button class="icon-btn" data-rm="${f.i}" title="Удалить">${icon('close')}</button></div>`).join('')}</div>`
+    ${fr.length ? `<div class="card" style="padding:4px 16px">${fr.map(f => `<div class="list-item" data-fi="${f.i}"><span class="av-on" data-fprof="${f.i}">${avatarSVG(f.a, 48)}${SOC.isOnline(f.i) ? '<i class="on-dot"></i>' : ''}</span><div style="flex:1"><b>${f.n}</b>${SOC.isOnline(f.i) ? ' <span class="tag on">в сети</span>' : ''}<div class="muted" style="font-size:13px">${f.x != null ? `${f.x} опыта · серия ${f.s || 0} · рейтинг ${f.r || '—'}` : 'друг'}</div></div><button class="btn sm blue" data-on="${f.i}" title="Сыграть онлайн сейчас">Онлайн</button><button class="btn sm ghost" data-c="${f.i}" title="Партия по переписке">✉</button><button class="icon-btn" data-rm="${f.i}" title="Удалить">${icon('close')}</button></div>`).join('')}</div>`
       : `<div class="card row">${mascotSVG('wave', { size: 80 })}<p class="muted" style="margin:0">Друзей пока нет. Нажми «Пригласить» и отправь ссылку — когда друг откроет её, ты появишься у него в друзьях. Пусть он пришлёт свою ссылку тебе.</p></div>`}
     <p class="muted" style="font-size:13px">Как это работает: сделай ход → ХОД создаст ссылку → отправь её в Telegram/WhatsApp. Друг открывает ссылку, отвечает и присылает свою. Прогресс друзей обновляется, когда они присылают новую ссылку.</p>
   </div>`);
@@ -163,6 +163,30 @@ function openLocal(v, go) {
     if (a === 'back') { v.innerHTML = ''; renderFriends(v, { go }); }
   });
 }
+// ---------- профиль друга: нажатие на аватар друга в любом месте приложения ----------
+export function openFriendProfile(id) {
+  const s = S(); const f = (s.friends || []).find(x => x.i === id); if (!f) return;
+  const on = SOC.isOnline(f.i); const tier = f.lg != null ? SOC.TIERS[f.lg] : null;
+  const cg = (s.cgames || []).filter(g => (g.w && g.w.i === id) || (g.b && g.b.i === id));
+  const res = cg.filter(g => g.result).map(g => { const myC = g.w.i === myId() ? 'w' : 'b'; return g.result === '½-½' ? 'd' : (g.result === '1-0') === (myC === 'w') ? 'w' : 'l'; });
+  const w = res.filter(x => x === 'w').length, l = res.filter(x => x === 'l').length, d = res.filter(x => x === 'd').length;
+  const seen = f.seen ? new Date(f.seen) : null;
+  const m = modal(`<div class="fprof"><div class="fprof-av">${avatarSVG(f.a, 132)}${on ? '<i class="on-dot"></i>' : ''}</div>
+    <h2 style="margin:6px 0 0;text-align:center">${f.n || 'Друг'}</h2>
+    <div class="muted" style="text-align:center">${on ? '<span class="tag on">в сети</span>' : seen ? 'Был в сети ' + seen.toLocaleDateString('ru-RU') : 'Друг'}</div>
+    <div class="stat-grid" style="margin-top:14px">
+      <div class="stat-box">${icon('flame', 26).replace('currentColor', '#ff9600')}<div><b>${f.s || 0}</b><span>дней серия</span></div></div>
+      <div class="stat-box">${icon('bolt', 26)}<div><b>${f.wx || f.x || 0}</b><span>опыта за неделю</span></div></div>
+      <div class="stat-box">⚡<div><b>${f.or || f.r || '—'}</b><span>рейтинг онлайн</span></div></div>
+      <div class="stat-box">🛡<div><b>${tier ? tier[0] : '—'}</b><span>лига</span></div></div>
+    </div>
+    <div class="cap">Ваши партии</div>
+    <div class="card row" style="justify-content:space-around;text-align:center"><div><b style="font-size:22px;color:var(--green)">${w}</b><div class="muted">побед</div></div><div><b style="font-size:22px">${d}</b><div class="muted">ничьих</div></div><div><b style="font-size:22px;color:var(--red)">${l}</b><div class="muted">поражений</div></div></div>
+    <div class="row" style="gap:10px;margin-top:12px"><button class="btn blue" style="flex:1" data-p="on">Сыграть онлайн</button><button class="btn ghost" style="flex:1" data-p="corr">✉ По переписке</button></div></div>`);
+  m.el.querySelector('[data-p=on]').onclick = () => { m.close(); import('./online.js').then(x => x.challengeFriend(f, s.lastTc || '5+0')); };
+  m.el.querySelector('[data-p=corr]').onclick = () => { m.close(); const bt = document.querySelector(`[data-c="${id}"]`); if (bt) bt.click(); else toast('Открой вкладку «Друзья» — там кнопка ✉ рядом с другом'); };
+}
+document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-fprof]'); if (!t) return; e.stopPropagation(); sfx.tap(); openFriendProfile(t.dataset.fprof); }, true);
 export function saveGame(moves, me, white, black, result, mode) {
   const s = S(); s.games = [{ id: Date.now().toString(36), date: store.dayKey(), moves: [...moves], me, white, black, result, mode }, ...(s.games || [])].slice(0, 30); store.save();
 }
@@ -171,7 +195,7 @@ export function saveGame(moves, me, white, black, result, mode) {
 function leagueHTML() {
   const s = S(); const d = new Date(); const monday = new Date(d); monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   const wk = Object.entries(s.days).filter(([k]) => new Date(k) >= new Date(monday.toDateString())).reduce((a, [, x]) => a + x, 0);
-  const rows = [{ n: s.name || 'Ты', a: s.avatar, x: wk, me: true }, ...(s.friends || []).map(f => ({ n: f.n, a: f.a, x: f.wx || 0 }))].sort((a, b) => b.x - a.x);
+  const rows = [{ n: s.name || 'Ты', a: s.avatar, x: wk, me: true }, ...(s.friends || []).map(f => ({ n: f.n, a: f.a, x: f.wx || 0, i: f.i }))].sort((a, b) => b.x - a.x);
   if (rows.length < 2) return '';
-  return `<div class="cap">Лига друзей · эта неделя</div><div class="card" style="padding:4px 16px">${rows.map((r, i) => `<div class="list-item" style="${r.me ? 'background:var(--blue-l);margin:0 -16px;padding:14px 16px' : ''}"><b style="width:22px;color:${i === 0 ? 'var(--yellow-d)' : 'var(--text3)'}">${i + 1}</b>${avatarSVG(r.a, 40)}<b style="flex:1">${r.n}</b><span class="muted">${r.x} оп.</span></div>`).join('')}</div>`;
+  return `<div class="cap">Лига друзей · эта неделя</div><div class="card" style="padding:4px 16px">${rows.map((r, i) => `<div class="list-item" style="${r.me ? 'background:var(--blue-l);margin:0 -16px;padding:14px 16px' : ''}"><b style="width:22px;color:${i === 0 ? 'var(--yellow-d)' : 'var(--text3)'}">${i + 1}</b><span ${r.i ? `data-fprof="${r.i}"` : ''}>${avatarSVG(r.a, 40)}</span><b style="flex:1">${r.n}</b><span class="muted">${r.x} оп.</span></div>`).join('')}</div>`;
 }
